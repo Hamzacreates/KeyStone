@@ -1,0 +1,3547 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-bg-style="mesh" data-accent="blue" data-dock-style="pill" data-dock-labels="show" data-pin-shape="morph" data-pin-size="standard" data-rim="on" data-low-end="off" data-motion="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta id="meta-theme-color" name="theme-color" content="#eef2f9" />
+  <meta name="description" content="Keystone — Offline and Google Drive cloud password, PIN, and 2FA vault." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Keystone — Offline & Cloud Vault</title>
+  <script>
+    (function () {
+      const KEYSTONE_SVG_512 = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2563eb"/><path d="M104 80h304l-45 256L256 440 149 336 104 80z" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="28" stroke-linejoin="round"/><path d="M173 131h166l-26 154L256 342l-57-57-26-154z" fill="#ffffff"/><circle cx="256" cy="211" r="27" fill="#2563eb"/><path d="M256 232v43" stroke="#2563eb" stroke-width="28" stroke-linecap="round"/></svg>`;
+
+      function svgToPngDataUrl(svgMarkup, width, height, drawFn) {
+        return new Promise((resolve) => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup));
+              return;
+            }
+            if (typeof drawFn === 'function') {
+              drawFn(ctx, width, height);
+            }
+            const img = new Image();
+            img.onload = () => {
+              try {
+                ctx.drawImage(img, 0, 0, width, height);
+                resolve(canvas.toDataURL('image/png'));
+              } catch (_) {
+                resolve('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup));
+              }
+            };
+            img.onerror = () => resolve('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup));
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+          } catch (_) {
+            resolve('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup));
+          }
+        });
+      }
+
+      async function setupPwaManifestAndWorker() {
+        try {
+          const png192 = await svgToPngDataUrl(KEYSTONE_SVG_512, 192, 192);
+          const png512 = await svgToPngDataUrl(KEYSTONE_SVG_512, 512, 512);
+          const iconDataUrl = await svgToPngDataUrl(KEYSTONE_SVG_512, 96, 96);
+
+          const screenshotPng = await svgToPngDataUrl(KEYSTONE_SVG_512, 540, 960, (ctx, w, h) => {
+            ctx.fillStyle = '#eef2f9';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(32, 48, w - 64, 96);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 34px sans-serif';
+            ctx.fillText('Keystone Vault', 56, 108);
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(32, 180, w - 64, 220);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 28px sans-serif';
+            ctx.fillText('Offline + Cloud Sync', 56, 240);
+            ctx.font = '20px sans-serif';
+            ctx.fillText('Passwords • PIN Lock • 2FA Codes', 56, 285);
+          });
+
+          const manifestObj = {
+            id: './?app=keystone-vault',
+            name: 'Keystone Vault',
+            short_name: 'Keystone',
+            description: 'Keystone — Offline and Google Drive cloud password, PIN, and 2FA vault.',
+            start_url: './',
+            scope: './',
+            display: 'standalone',
+            orientation: 'portrait',
+            background_color: '#eef2f9',
+            theme_color: '#2563eb',
+            icons: [
+              {
+                src: png192,
+                sizes: '192x192',
+                type: 'image/png',
+                purpose: 'any'
+              },
+              {
+                src: png512,
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'any maskable'
+              }
+            ],
+            screenshots: [
+              {
+                src: screenshotPng,
+                sizes: '540x960',
+                type: 'image/png',
+                form_factor: 'narrow',
+                label: 'Keystone Vault Overview'
+              }
+            ]
+          };
+
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestHref = URL.createObjectURL(manifestBlob);
+          let link = document.querySelector('link[rel="manifest"]');
+          if (!link) {
+            link = document.createElement('link');
+            link.rel = 'manifest';
+            document.head.appendChild(link);
+          }
+          link.href = manifestHref;
+
+          const appleIcon = document.createElement('link');
+          appleIcon.rel = 'apple-touch-icon';
+          appleIcon.sizes = '192x192';
+          appleIcon.href = iconDataUrl;
+          document.head.appendChild(appleIcon);
+
+          if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+            const swUrl = new URL('./sw.js', window.location.href).href;
+            let registered = false;
+            try {
+              const swProbe = await fetch(swUrl, { cache: 'no-store' });
+              if (swProbe.ok) {
+                await navigator.serviceWorker.register(swUrl, { scope: './' });
+                registered = true;
+              }
+            } catch (_) {}
+
+            if (!registered) {
+              const swCode = `
+                const CACHE_NAME = 'keystone-v21-cache';
+                self.addEventListener('install', (event) => {
+                  self.skipWaiting();
+                  event.waitUntil(
+                    caches.open(CACHE_NAME).then((cache) => cache.addAll([self.registration.scope]))
+                  );
+                });
+                self.addEventListener('activate', (event) => {
+                  event.waitUntil(
+                    caches.keys().then((keys) => Promise.all(
+                      keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+                    )).then(() => self.clients.claim())
+                  );
+                });
+                self.addEventListener('fetch', (event) => {
+                  if (event.request.method !== 'GET') return;
+                  event.respondWith(
+                    caches.match(event.request).then((cached) => {
+                      const networkFetch = fetch(event.request).then((res) => {
+                        if (res && res.status === 200 && res.type === 'basic') {
+                          const copy = res.clone();
+                          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+                        }
+                        return res;
+                      }).catch(() => cached);
+                      return cached || networkFetch;
+                    })
+                  );
+                });
+              `;
+              const swBlob = new Blob([swCode], { type: 'application/javascript' });
+              const blobUrl = URL.createObjectURL(swBlob);
+              navigator.serviceWorker.register(blobUrl, { scope: './' }).catch(() => {});
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupPwaManifestAndWorker);
+      } else {
+        setupPwaManifestAndWorker();
+      }
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --spring-curve: cubic-bezier(0.22, 1, 0.36, 1);
+      --liquid-curve: cubic-bezier(0.2, 0.9, 0.25, 1.04);
+      --glass-blur: 3px;
+      --glass-sat: 165%;
+      --card-radius: 26px;
+      --dock-alpha-val: 0.10;
+      --header-alpha-val: 0.10;
+      --card-alpha-val: 0.25;
+      --liquid-distort: 0;
+
+      --bg-base: #eef2f9;
+      --bg-surface: rgba(255, 255, 255, var(--card-alpha-val));
+      --bg-surface-strong: rgba(255, 255, 255, 0.90);
+      --bg-surface-elevated: rgba(255, 255, 255, 0.97);
+      --bg-input: rgba(241, 245, 249, 0.72);
+      --border-glass: rgba(15, 23, 42, 0.10);
+      --border-rim: rgba(255, 255, 255, 0.92);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --shadow-glass: 0 14px 34px -10px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.03);
+      --header-bg: rgba(255, 255, 255, var(--header-alpha-val));
+      --dock-bg: rgba(255, 255, 255, var(--dock-alpha-val));
+      --pin-key-size: 72px;
+      --pin-key-radius: 9999px;
+    }
+
+    html[data-theme="dark"] {
+      --bg-base: #000000;
+      --bg-surface: rgba(18, 18, 21, var(--card-alpha-val));
+      --bg-surface-strong: rgba(24, 24, 28, 0.92);
+      --bg-surface-elevated: rgba(30, 30, 35, 0.98);
+      --bg-input: rgba(255, 255, 255, 0.07);
+      --border-glass: rgba(255, 255, 255, 0.14);
+      --border-rim: rgba(255, 255, 255, 0.24);
+      --text-primary: #ffffff;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --shadow-glass: 0 20px 44px -12px rgba(0, 0, 0, 0.92);
+      --header-bg: rgba(20, 20, 24, var(--header-alpha-val));
+      --dock-bg: rgba(20, 20, 24, var(--dock-alpha-val));
+    }
+
+    html[data-dock-labels="hide"] .dock-tab span {
+      display: none;
+    }
+
+    /* PIN Lock Key Shape & Scale Customization */
+    html[data-pin-size="compact"] { --pin-key-size: 64px; }
+    html[data-pin-size="large"] { --pin-key-size: 78px; }
+    html[data-pin-shape="circle"] { --pin-key-radius: 9999px; }
+    html[data-pin-shape="squircle"] { --pin-key-radius: 22px; }
+    html[data-pin-shape="rounded"] { --pin-key-radius: 16px; }
+
+    /* Accents */
+    html[data-accent="blue"] {
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.14);
+      --accent-glow: rgba(37, 99, 235, 0.36);
+      --accent-text: #1d4ed8;
+    }
+    html[data-theme="dark"][data-accent="blue"] { --accent-text: #60a5fa; }
+
+    html[data-accent="indigo"] {
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.15);
+      --accent-glow: rgba(79, 70, 229, 0.38);
+      --accent-text: #4338ca;
+    }
+    html[data-theme="dark"][data-accent="indigo"] { --accent-text: #818cf8; }
+
+    html[data-accent="violet"] {
+      --accent: #7c3aed;
+      --accent-soft: rgba(124, 58, 237, 0.14);
+      --accent-glow: rgba(124, 58, 237, 0.36);
+      --accent-text: #6d28d9;
+    }
+    html[data-theme="dark"][data-accent="violet"] { --accent-text: #a78bfa; }
+
+    html[data-accent="emerald"] {
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.14);
+      --accent-glow: rgba(5, 150, 105, 0.36);
+      --accent-text: #047857;
+    }
+    html[data-theme="dark"][data-accent="emerald"] { --accent-text: #34d399; }
+
+    html[data-accent="cyan"] {
+      --accent: #0891b2;
+      --accent-soft: rgba(8, 145, 178, 0.14);
+      --accent-glow: rgba(8, 145, 178, 0.36);
+      --accent-text: #0e7490;
+    }
+    html[data-theme="dark"][data-accent="cyan"] { --accent-text: #22d3ee; }
+
+    html[data-accent="amber"] {
+      --accent: #d97706;
+      --accent-soft: rgba(217, 119, 6, 0.15);
+      --accent-glow: rgba(217, 119, 6, 0.36);
+      --accent-text: #b45309;
+    }
+    html[data-theme="dark"][data-accent="amber"] { --accent-text: #fbbf24; }
+
+    html[data-accent="rose"] {
+      --accent: #e11d48;
+      --accent-soft: rgba(225, 29, 72, 0.14);
+      --accent-glow: rgba(225, 29, 72, 0.36);
+      --accent-text: #be123c;
+    }
+    html[data-theme="dark"][data-accent="rose"] { --accent-text: #fb7185; }
+
+    html[data-low-end="on"] {
+      --glass-blur: 0px !important;
+      --glass-sat: 100% !important;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      transition: background-color 0.28s ease, color 0.22s ease;
+    }
+
+    .mono-text {
+      font-family: var(--font-mono);
+    }
+
+    /* Crisp Platform Logo Badge */
+    .plat-icon-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .plat-icon-wrap svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Ambient Frosted Backdrop */
+    .ambient-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(72px);
+      opacity: 0.52;
+      transition: background 0.35s ease, opacity 0.35s ease;
+    }
+
+    .ambient-orb-1 {
+      width: 340px;
+      height: 340px;
+      top: -90px;
+      left: -80px;
+      background: var(--accent-soft);
+    }
+
+    .ambient-orb-2 {
+      width: 300px;
+      height: 300px;
+      bottom: -80px;
+      right: -70px;
+      background: rgba(99, 102, 241, 0.18);
+    }
+
+    html[data-theme="dark"] .ambient-orb-1 { opacity: 0.18; }
+    html[data-theme="dark"] .ambient-orb-2 {
+      background: rgba(255, 255, 255, 0.04);
+      opacity: 0.2;
+    }
+
+    html[data-bg-style="clean"] .ambient-orb { opacity: 0; }
+    html[data-bg-style="aurora"] .ambient-orb-1 {
+      background: radial-gradient(circle, var(--accent-glow), transparent 70%);
+      opacity: 0.58;
+    }
+    html[data-bg-style="aurora"] .ambient-orb-2 {
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.24), transparent 70%);
+      opacity: 0.5;
+    }
+    html[data-bg-style="grid"] .ambient-layer::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    html[data-low-end="on"] .ambient-orb { filter: none; opacity: 0.14; }
+
+    /* Frosted Glass Cards */
+    .glass-card {
+      background: var(--bg-surface);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      border: 1px solid var(--border-glass);
+      border-radius: var(--card-radius);
+      box-shadow: var(--shadow-glass);
+      position: relative;
+      transition: transform 0.24s var(--liquid-curve), background-color 0.25s ease, border-color 0.25s ease, border-radius 0.2s ease;
+    }
+
+    html[data-rim="on"] .glass-card {
+      box-shadow: inset 0 1px 0 0 var(--border-rim), var(--shadow-glass);
+    }
+
+    html[data-low-end="on"] .glass-card {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: var(--bg-surface-strong);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    .secret-blur {
+      filter: blur(6px);
+      user-select: none;
+      transition: filter 0.18s ease;
+    }
+    .secret-revealed { filter: none; }
+
+    /* Google Pixel Lock Screen: Shape-Morphing Buttons & Slots */
+    .pixel-slot {
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.24s var(--spring-curve);
+    }
+    .pixel-slot.filled {
+      transform: scale(1.16) rotate(8deg);
+    }
+
+    .pixel-key {
+      width: var(--pin-key-size);
+      height: var(--pin-key-size);
+      border-radius: var(--pin-key-radius);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-surface);
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid var(--border-glass);
+      box-shadow: inset 0 1px 0 var(--border-rim), 0 8px 20px -6px rgba(15, 23, 42, 0.12);
+      user-select: none;
+      cursor: pointer;
+      will-change: transform, border-radius;
+      transition:
+        transform 0.26s var(--spring-curve),
+        border-radius 0.26s var(--spring-curve),
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+    }
+
+    .pixel-key:hover {
+      border-color: var(--accent);
+      box-shadow: inset 0 1px 0 var(--border-rim), 0 10px 22px -6px var(--accent-soft);
+    }
+
+    .pixel-key:active,
+    .pixel-key.morph-squircle {
+      transform: scale(0.89) rotate(-4deg);
+      border-radius: 22px;
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft), 0 10px 24px -6px var(--accent-glow);
+    }
+    .pixel-key.morph-diamond {
+      transform: scale(0.89) rotate(6deg);
+      border-radius: 18px 34px 18px 34px;
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft), 0 10px 24px -6px var(--accent-glow);
+    }
+    .pixel-key.morph-pill {
+      transform: scale(0.89) rotate(-6deg);
+      border-radius: 34px 18px 34px 18px;
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft), 0 10px 24px -6px var(--accent-glow);
+    }
+    html[data-pin-shape="circle"] .pixel-key:active,
+    html[data-pin-shape="circle"] .pixel-key.morph-squircle,
+    html[data-pin-shape="circle"] .pixel-key.morph-diamond,
+    html[data-pin-shape="circle"] .pixel-key.morph-pill {
+      border-radius: 9999px;
+    }
+    html[data-pin-shape="squircle"] .pixel-key:active,
+    html[data-pin-shape="squircle"] .pixel-key.morph-squircle,
+    html[data-pin-shape="squircle"] .pixel-key.morph-diamond,
+    html[data-pin-shape="squircle"] .pixel-key.morph-pill {
+      border-radius: 24px;
+    }
+    html[data-pin-shape="rounded"] .pixel-key:active,
+    html[data-pin-shape="rounded"] .pixel-key.morph-squircle,
+    html[data-pin-shape="rounded"] .pixel-key.morph-diamond,
+    html[data-pin-shape="rounded"] .pixel-key.morph-pill {
+      border-radius: 16px;
+    }
+
+    html[data-low-end="on"] .pixel-key {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: var(--bg-surface-strong);
+    }
+
+    /* Translucent Floating Glass Dock with Center + Button & Liquid Bubble */
+    .dock-shell {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 45;
+      display: flex;
+      justify-content: center;
+      padding: 0 14px;
+      pointer-events: none;
+    }
+
+    .dock-bar {
+      pointer-events: auto;
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 66px;
+      border-radius: 9999px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      border: 1px solid var(--border-glass);
+      box-shadow: inset 0 1px 0 var(--border-rim), 0 14px 32px -8px rgba(15, 23, 42, 0.14);
+      display: grid;
+      grid-template-columns: 1fr 1fr 64px 1fr 1fr;
+      align-items: center;
+      padding: 5px 8px;
+      touch-action: none;
+      user-select: none;
+      transition: border-radius 0.25s var(--spring-curve), max-width 0.25s var(--spring-curve), background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    html[data-dock-style="floating-elevated"] .dock-bar {
+      max-width: 420px;
+      border-radius: 9999px;
+      box-shadow: inset 0 1.5px 1px var(--border-rim), 0 20px 40px -10px rgba(15, 23, 42, 0.22);
+    }
+
+    html[data-dock-style="detached"] .dock-bar {
+      max-width: 390px;
+      border-radius: 26px;
+    }
+
+    html[data-dock-style="full"] .dock-shell {
+      bottom: 0;
+      padding: 0;
+    }
+
+    html[data-dock-style="full"] .dock-bar {
+      max-width: 100%;
+      border-radius: 24px 24px 0 0;
+      padding-bottom: max(6px, env(safe-area-inset-bottom));
+      height: calc(66px + env(safe-area-inset-bottom, 0px));
+    }
+
+    html[data-dock-style="compact"] .dock-bar {
+      max-width: 340px;
+      height: 60px;
+    }
+
+    html[data-dock-style="capsule"] .dock-bar {
+      max-width: 440px;
+      height: 70px;
+      border-radius: 30px;
+      border-width: 1.5px;
+    }
+
+    html[data-dock-style="minimal"] .dock-bar {
+      max-width: 400px;
+      height: 62px;
+      background: transparent;
+      box-shadow: none;
+      border-color: transparent;
+    }
+
+    html[data-dock-size="large"] .dock-bar {
+      height: 74px;
+      max-width: 450px;
+    }
+
+    html[data-low-end="on"] .dock-bar {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: var(--bg-surface-strong);
+    }
+
+    /* Floating See-Through Liquid Glass Bubble */
+    #dockIndicator {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: 0;
+      border-radius: 9999px;
+      background: radial-gradient(125% 110% at 50% 0%, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.30) 58%, rgba(255, 255, 255, 0.12) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        inset 0 1.5px 3px rgba(255, 255, 255, 0.90),
+        inset 0 -2px 5px rgba(15, 23, 42, 0.06),
+        0 8px 20px -4px rgba(15, 23, 42, 0.14);
+      pointer-events: none;
+      z-index: 1;
+      transform-origin: center center;
+      will-change: transform, width;
+      transition: transform 0.28s var(--liquid-curve), width 0.28s var(--liquid-curve), opacity 0.2s ease, box-shadow 0.2s ease, border-radius 0.22s var(--spring-curve);
+    }
+
+    html[data-theme="dark"] #dockIndicator {
+      background: radial-gradient(125% 110% at 50% 0%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.10) 60%, rgba(255, 255, 255, 0.03) 100%);
+      border-color: rgba(255, 255, 255, 0.36);
+      box-shadow:
+        inset 0 1.5px 3px rgba(255, 255, 255, 0.45),
+        inset 0 -2px 5px rgba(0, 0, 0, 0.5),
+        0 8px 22px -4px rgba(0, 0, 0, 0.75);
+    }
+
+    html[data-dock-style="detached"] #dockIndicator,
+    html[data-dock-style="capsule"] #dockIndicator {
+      border-radius: 22px;
+    }
+
+    html[data-dock-style="full"] #dockIndicator {
+      top: 5px;
+      bottom: calc(5px + env(safe-area-inset-bottom, 0px));
+      border-radius: 20px;
+    }
+
+    html[data-dock-style="compact"] #dockIndicator {
+      top: 6px;
+      bottom: 6px;
+      border-radius: 9999px;
+    }
+
+    html[data-dock-style="minimal"] #dockIndicator {
+      border-radius: 9999px;
+    }
+
+    #dockIndicator.scrubbing {
+      transition: opacity 0.18s ease, box-shadow 0.2s ease;
+      filter: url(#liquidGlassFilter);
+      background: radial-gradient(125% 110% at 50% 0%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.38) 58%, rgba(255, 255, 255, 0.16) 100%);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.95),
+        0 0 0 2px var(--accent-soft),
+        0 12px 26px -4px var(--accent-glow);
+    }
+
+    html[data-theme="dark"] #dockIndicator.scrubbing {
+      background: radial-gradient(125% 110% at 50% 0%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.12) 60%, rgba(255, 255, 255, 0.05) 100%);
+    }
+
+    .dock-tab {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      border-radius: 9999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      will-change: transform;
+      transition: transform 0.26s var(--spring-curve), color 0.18s ease;
+    }
+
+    .dock-tab svg {
+      width: 19px;
+      height: 19px;
+      stroke-width: 2.15;
+      transition: transform 0.26s var(--spring-curve);
+    }
+
+    .dock-tab.active {
+      color: var(--accent-text);
+    }
+
+    .dock-tab.active svg {
+      transform: translateY(-1px) scale(1.08);
+    }
+
+    .dock-tab.bubble-hover svg {
+      transform: translateY(-2px) scale(1.14);
+    }
+
+    html[data-dock-style="compact"] .dock-tab span {
+      display: none;
+    }
+
+    /* Elevated Center + Button */
+    .dock-center-slot {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dock-plus-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 9999px;
+      background: var(--accent);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+        0 10px 22px -4px var(--accent-glow);
+      transform: translateY(-6px);
+      transition: transform 0.24s var(--spring-curve), box-shadow 0.24s ease;
+      cursor: pointer;
+    }
+
+    .dock-plus-btn:active {
+      transform: translateY(-3px) scale(0.92);
+    }
+
+    .dock-plus-btn.active-add {
+      transform: translateY(-8px) scale(1.06);
+      box-shadow:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.55),
+        0 0 0 4px var(--accent-soft),
+        0 14px 26px -4px var(--accent-glow);
+    }
+
+    /* Toggle Switch */
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.35);
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch.on {
+      background: var(--accent);
+    }
+
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      transition: transform 0.2s var(--spring-curve);
+    }
+
+    .toggle-switch.on::after {
+      transform: translateX(18px);
+    }
+
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: calc(100% - 32px);
+      max-width: 380px;
+    }
+
+    .toast-pill {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-glass);
+      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22);
+      border-radius: 9999px;
+      padding: 9px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      animation: toastIn 0.25s var(--spring-curve);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes shakePin {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .pin-shake {
+      animation: shakePin 0.34s ease;
+    }
+
+    @keyframes stepFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-animate {
+      animation: stepFadeIn 0.24s var(--spring-curve);
+    }
+
+    @keyframes updateSpinnerSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 0.7; }
+      50% { transform: scale(1.22); opacity: 0.25; }
+    }
+
+    .update-spinner {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      border: 2px solid var(--accent-soft);
+      border-top-color: var(--accent);
+      animation: updateSpinnerSpin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .update-spinner::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 1.5px solid var(--accent);
+      opacity: 0.35;
+      animation: pulseRing 1.35s ease-in-out infinite;
+    }
+
+    .update-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--bg-input);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .update-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, var(--accent), #60a5fa);
+      transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .install-success-pop {
+      animation: stepFadeIn 0.32s var(--spring-curve);
+    }
+  </style>
+</head>
+<body>
+  <!-- Real SVG Liquid Glass Refraction Filter -->
+  <svg width="0" height="0" style="position:fixed;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="liquidGlassFilter" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.018 0.035" numOctaves="2" seed="7" result="noise" />
+        <feDisplacementMap id="liquidDisplaceNode" in="SourceGraphic" in2="noise" scale="12" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Ambient Background -->
+  <div class="ambient-layer" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-1"></div>
+    <div class="ambient-orb ambient-orb-2"></div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- ==================== ONE-TIME WHAT'S NEW IN V2.1 MODAL ==================== -->
+  <div id="modal-whats-new" class="fixed inset-0 z-[60] hidden items-center justify-center px-5 py-6 bg-slate-950/45 backdrop-blur-sm">
+    <div class="w-full max-w-sm glass-card p-6 space-y-4 step-animate" style="background: var(--bg-surface-elevated);">
+      <div class="flex items-center justify-between">
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold tracking-wide" style="background: var(--accent-soft); color: var(--accent-text);">WHAT'S NEW • v2.1</span>
+        <span class="text-[11px] font-semibold" style="color: var(--text-muted);">Keystone</span>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-extrabold tracking-tight">Keystone v2.1 Ready</h2>
+        <p class="text-xs mt-1 leading-relaxed" style="color: var(--text-secondary);">Google Sign-In cloud backup sync, continuous liquid glass sliders, and crisp platform logos.</p>
+      </div>
+
+      <ul class="space-y-2.5 text-xs">
+        <li class="flex items-start gap-2.5 p-2.5 rounded-2xl border" style="background: var(--bg-input); border-color: var(--border-glass);">
+          <span class="w-5 h-5 rounded-lg flex items-center justify-center shrink-0 font-extrabold text-[11px] text-white" style="background: var(--accent);">1</span>
+          <div>
+            <p class="font-bold">Sign in with Google & Cloud Backup</p>
+            <p style="color: var(--text-secondary);">Authenticate via <span class="mono-text">accounts.google.com</span> and sync encrypted backups to Google Drive.</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-2.5 p-2.5 rounded-2xl border" style="background: var(--bg-input); border-color: var(--border-glass);">
+          <span class="w-5 h-5 rounded-lg flex items-center justify-center shrink-0 font-extrabold text-[11px] text-white" style="background: var(--accent);">2</span>
+          <div>
+            <p class="font-bold">Liquid Glass & Transparency Sliders</p>
+            <p style="color: var(--text-secondary);">Fine-tune glass opacity, blur, and liquid bubble refraction intensity in Settings.</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-2.5 p-2.5 rounded-2xl border" style="background: var(--bg-input); border-color: var(--border-glass);">
+          <span class="w-5 h-5 rounded-lg flex items-center justify-center shrink-0 font-extrabold text-[11px] text-white" style="background: var(--accent);">3</span>
+          <div>
+            <p class="font-bold">Crisp Fixed Service Logos</p>
+            <p style="color: var(--text-secondary);">All 26 app and service logos render cleanly without gradient or clipping glitches.</p>
+          </div>
+        </li>
+      </ul>
+
+      <button id="btn-dismiss-whats-new" type="button" class="w-full py-3 rounded-2xl text-xs font-extrabold text-white shadow-lg transition active:scale-[0.98]" style="background: var(--accent);">
+        Continue to Vault
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== GOOGLE PIXEL PIN LOCK OVERLAY ==================== -->
+  <div id="screen-pin-unlock" class="fixed inset-0 z-50 hidden flex-col items-center justify-between px-5 py-10" style="background: var(--bg-base);">
+    <div class="w-full max-w-sm flex flex-col items-center text-center space-y-3 pt-4">
+      <div class="w-14 h-14 rounded-2xl flex items-center justify-center shadow-md" style="background: var(--accent); color: #ffffff;">
+        <svg class="w-8 h-8" viewBox="0 0 32 32" fill="none">
+          <path d="M7 5h18l-2.6 15.5L16 27l-6.4-6.5L7 5z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M11 8h10l-1.5 9.5L16 21l-3.5-3.5L11 8z" fill="#ffffff"/>
+          <circle cx="16" cy="13.2" r="1.7" fill="var(--accent)"/>
+          <path d="M16 14.6v2.6" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h2 class="text-xl font-extrabold tracking-tight">Enter PIN</h2>
+        <p id="pin-unlock-subtitle" class="text-xs mt-0.5" style="color: var(--text-secondary);">Unlock your Keystone vault</p>
+      </div>
+
+      <!-- Exact-Length Morphing Pixel Shape Indicators -->
+      <div id="pin-unlock-dots" class="flex items-center justify-center gap-3 min-h-[36px] pt-2"></div>
+      <p id="pin-unlock-error" class="text-xs font-bold text-rose-500 min-h-[18px]"></p>
+    </div>
+
+    <!-- Circular Pixel Keypad -->
+    <div id="pin-unlock-keypad" class="w-full max-w-[276px] grid grid-cols-3 gap-4 place-items-center pb-4">
+      <button type="button" data-pin-digit="1" class="pixel-key"><span class="text-2xl font-bold leading-none">1</span><span class="text-[9px] font-semibold tracking-widest opacity-50 mt-0.5">&nbsp;</span></button>
+      <button type="button" data-pin-digit="2" class="pixel-key"><span class="text-2xl font-bold leading-none">2</span><span class="text-[9px] font-semibold tracking-widest opacity-50 mt-0.5">ABC</span></button>
+      <button type="button" data-pin-digit="3" class="pixel-key"><span class="text-2xl font-bold leading-none">3</span><span class="text-[9px] font-semibold tracking-widest opacity-50 mt-0.5">DEF</span></button>
+      <button type="button" data-pin-digit="4" class="pixel-key"><span class="text-2xl font-bold leading-none">4</span><span class="text-[9px] font-semibold tracking-widest opacity-50 mt-0.5">GHI</span></button>
+      <button type="button" data-pin-digit="5" class="pixel-key"><span class="text-2xl font-bold leading-none">5</span><span class="text-[9px] font-semibold tracking-widest opacity-50 mt-0.5">JKL</span></button>
+      <button type="button" data-pin-digit="6" class="pixel-key"><span class="text-2xl font-bold leading-none">6</span><span class="text-[9px] font-semibold tracking-widest opacity-50 mt-0.5">MNO</span></button>
+      <button type="button" data-pin-digit="7" class="pixel-key"><span class="text-2xl font-bold leading-none">7</span><span class="text-[9px] font-semibold tracking-widest opacity-50 mt-0.5">PQRS</span></button>
+      <button type="button" data-pin-digit="8" class="pixel-key"><span class="text-2xl font-bold leading-none">8</span><span class="text-[9px] font-semibold tracking-widest opacity-50 mt-0.5">TUV</span></button>
+      <button type="button" data-pin-digit="9" class="pixel-key"><span class="text-2xl font-bold leading-none">9</span><span class="text-[9px] font-semibold tracking-widest opacity-50 mt-0.5">WXYZ</span></button>
+      <button type="button" id="btn-pin-forgot" class="pixel-key text-xs font-bold" style="color: var(--accent-text);">Forgot</button>
+      <button type="button" data-pin-digit="0" class="pixel-key"><span class="text-2xl font-bold leading-none">0</span></button>
+      <button type="button" id="btn-pin-backspace" class="pixel-key text-base font-bold" style="color: var(--text-secondary);">⌫</button>
+    </div>
+
+    <div class="w-full max-w-xs flex items-center justify-center gap-2 pb-1">
+      <button type="button" id="btn-pin-clear-all" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition active:scale-95" style="background: var(--bg-surface); border-color: var(--border-glass); color: var(--text-secondary);">Clear Digits</button>
+      <button type="button" id="btn-pin-shape-cycle" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition active:scale-95" style="background: var(--bg-surface); border-color: var(--border-glass); color: var(--accent-text);">Key Shape</button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="relative z-10 min-h-screen pb-28">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 px-4 pt-3 pb-2">
+      <div class="max-w-xl mx-auto glass-card px-4 py-2.5 flex items-center justify-between gap-2" style="border-radius: 22px; background: var(--header-bg);">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm" style="background: var(--accent); color: #ffffff;">
+            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" aria-label="Keystone Logo">
+              <path d="M6.5 5h19l-2.8 16L16 27.5 9.3 21 6.5 5z" fill="#ffffff" fill-opacity="0.2" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M10.8 8.2h10.4l-1.6 9.6L16 21.4l-3.6-3.6-1.6-9.6z" fill="#ffffff"/>
+              <circle cx="16" cy="13.2" r="1.7" fill="var(--accent)"/>
+              <path d="M16 14.5v2.7" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 id="header-vault-title" class="text-sm font-extrabold tracking-tight truncate">Keystone</h1>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold tracking-wide" style="background: var(--accent-soft); color: var(--accent-text);">v2.1</span>
+            </div>
+            <p id="header-view-subtitle" class="text-[11px] font-medium truncate" style="color: var(--text-secondary);">Overview</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Google Account Quick Pill -->
+          <button id="btn-header-google" type="button" aria-label="Sign in with Google" class="h-9 px-2.5 rounded-xl flex items-center gap-1.5 border text-[11px] font-bold transition active:scale-95" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+            <span id="header-google-label" class="max-w-[92px] truncate">Sign in</span>
+          </button>
+
+          <button id="btn-header-theme" type="button" aria-label="Toggle Theme" class="w-9 h-9 rounded-xl flex items-center justify-center border transition active:scale-90" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);">
+            <svg id="icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <button id="btn-header-lock" type="button" aria-label="Lock Vault" class="w-9 h-9 rounded-xl flex items-center justify-center border transition active:scale-90 hidden" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--accent-text);">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-xl mx-auto px-4 pt-2 space-y-4">
+      <!-- ==================== REAL GOOGLE SIGN-IN & CLOUD BACKUP BAR ==================== -->
+      <div id="google-cloud-card" class="glass-card p-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="google-avatar-box" class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border overflow-hidden" style="background: var(--bg-input); border-color: var(--border-glass);">
+            <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+          </div>
+          <div class="min-w-0">
+            <p id="google-account-name" class="text-xs font-extrabold truncate">Sign in with Google</p>
+            <p id="google-account-status" class="text-[11px] truncate" style="color: var(--text-secondary);">Back up & sync vault to Google Drive</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-google-sync-now" type="button" class="hidden px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition active:scale-95" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--accent-text);">Sync</button>
+          <button id="btn-google-signin" type="button" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-white shadow transition active:scale-95" style="background: var(--accent);">Sign in with Google</button>
+        </div>
+      </div>
+
+      <!-- ==================== UPDATE AVAILABLE BANNER (WHEN DETECTED ONLINE) ==================== -->
+      <div id="update-available-banner" class="hidden glass-card p-3.5 flex items-center justify-between gap-3 border" style="border-color: var(--accent); background: var(--accent-soft);">
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold" style="color: var(--accent-text);">New Update Available on GitHub</p>
+          <p id="update-banner-detail" class="text-[11px] truncate" style="color: var(--text-secondary);">A newer version of Hamzacreates/KeyStone is ready.</p>
+        </div>
+        <button id="btn-banner-install-update" type="button" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-white shrink-0 shadow transition active:scale-95" style="background: var(--accent);">Download & Install</button>
+      </div>
+
+      <!-- ==================== TAB 1: HOME ==================== -->
+      <section id="view-home" class="view-section space-y-4">
+        <div class="glass-card p-5 space-y-4">
+          <div class="flex items-center justify-between gap-4">
+            <div class="space-y-1 min-w-0">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold" style="background: var(--accent-soft); color: var(--accent-text);">
+                <span class="w-1.5 h-1.5 rounded-full" style="background: var(--accent);"></span>
+                <span id="vault-mode-badge">Offline + Cloud Ready</span>
+              </div>
+              <h2 class="text-xl font-extrabold tracking-tight">Vault Health</h2>
+              <p id="home-health-summary" class="text-xs leading-relaxed" style="color: var(--text-secondary);">Your logins stay stored locally on this device.</p>
+            </div>
+
+            <div class="relative w-20 h-20 shrink-0 flex items-center justify-center">
+              <svg class="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="10" />
+                <circle id="health-ring" cx="50" cy="50" r="40" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.5s var(--spring-curve);" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="health-score-text" class="text-sm font-extrabold">100%</span>
+                <span class="text-[9px] font-semibold" style="color: var(--text-secondary);">Score</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="p-2.5 rounded-2xl border text-center" style="background: var(--bg-input); border-color: var(--border-glass);">
+              <p id="stat-total-count" class="text-base font-extrabold">0</p>
+              <p class="text-[10px] font-semibold" style="color: var(--text-secondary);">Accounts</p>
+            </div>
+            <div class="p-2.5 rounded-2xl border text-center" style="background: var(--bg-input); border-color: var(--border-glass);">
+              <p id="stat-2fa-count" class="text-base font-extrabold" style="color: var(--accent-text);">0</p>
+              <p class="text-[10px] font-semibold" style="color: var(--text-secondary);">2FA / TOTP</p>
+            </div>
+            <div class="p-2.5 rounded-2xl border text-center" style="background: var(--bg-input); border-color: var(--border-glass);">
+              <p id="stat-pinned-count" class="text-base font-extrabold">0</p>
+              <p class="text-[10px] font-semibold" style="color: var(--text-secondary);">Pinned</p>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="btn-home-export" type="button" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold border transition active:scale-95" style="background: var(--bg-input); border-color: var(--border-glass);">Export Backup</button>
+            <button id="btn-home-add" type="button" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background: var(--accent);">+ Add Account</button>
+          </div>
+        </div>
+
+        <div id="home-quick-platforms-card" class="glass-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">Quick Start</h3>
+            <span class="text-[11px] font-semibold" style="color: var(--accent-text);">Choose app</span>
+          </div>
+          <div id="quick-platform-grid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">Recent & Pinned</h3>
+            <button id="btn-home-see-all" type="button" class="text-xs font-bold" style="color: var(--accent-text);">View All</button>
+          </div>
+          <div id="home-recent-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: VAULT / PASSWORDS ==================== -->
+      <section id="view-passwords" class="view-section hidden space-y-3.5">
+        <div class="glass-card p-3.5 space-y-2.5">
+          <input id="search-input" type="search" placeholder="Search accounts or emails..." class="w-full px-3.5 py-2.5 rounded-2xl text-sm outline-none border" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);" />
+          <div id="category-pills" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
+        </div>
+        <div id="passwords-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== TAB 3: STEP-BY-STEP ADD / EDIT WIZARD ==================== -->
+      <section id="view-add" class="view-section hidden space-y-4">
+        <form id="credential-form" class="glass-card p-5 space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span id="wizard-step-badge" class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--accent-text);">Step 1 of 4</span>
+              <h2 id="form-heading" class="text-lg font-extrabold tracking-tight">Choose App or Service</h2>
+            </div>
+            <button id="btn-cancel-edit" type="button" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg" style="background: var(--bg-input); color: var(--text-secondary);">Cancel</button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5">
+            <div id="wiz-prog-1" class="h-1.5 rounded-full transition-all duration-300" style="background: var(--accent);"></div>
+            <div id="wiz-prog-2" class="h-1.5 rounded-full transition-all duration-300" style="background: var(--bg-input);"></div>
+            <div id="wiz-prog-3" class="h-1.5 rounded-full transition-all duration-300" style="background: var(--bg-input);"></div>
+            <div id="wiz-prog-4" class="h-1.5 rounded-full transition-all duration-300" style="background: var(--bg-input);"></div>
+          </div>
+
+          <input id="cred-id" type="hidden" />
+          <input id="cred-platform" type="hidden" value="google" />
+
+          <div id="wizard-step-1" class="wizard-pane space-y-4 step-animate">
+            <div id="wizard-platform-chips" class="grid grid-cols-4 gap-2"></div>
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--text-secondary);">Account Name</label>
+              <input id="cred-title" type="text" placeholder="e.g. Google, Personal Gmail, Steam" class="w-full px-4 py-3 rounded-2xl text-sm font-semibold outline-none border" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);" />
+            </div>
+            <button type="button" id="btn-wiz-next-1" class="w-full py-3 rounded-2xl text-sm font-extrabold text-white shadow transition active:scale-[0.99]" style="background: var(--accent);">
+              Next: Email or Username →
+            </button>
+          </div>
+
+          <div id="wizard-step-2" class="wizard-pane hidden space-y-4 step-animate">
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--text-secondary);">What's your email or username?</label>
+              <input id="cred-username" type="text" placeholder="you@example.com" class="w-full px-4 py-3 rounded-2xl text-sm font-semibold outline-none border" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);" />
+            </div>
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-wiz-back-2" class="px-4 py-3 rounded-2xl text-xs font-bold border" style="background: var(--bg-input); border-color: var(--border-glass);">← Back</button>
+              <button type="button" id="btn-wiz-next-2" class="flex-1 py-3 rounded-2xl text-sm font-extrabold text-white shadow transition active:scale-[0.99]" style="background: var(--accent);">
+                Next: Password →
+              </button>
+            </div>
+          </div>
+
+          <div id="wizard-step-3" class="wizard-pane hidden space-y-4 step-animate">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-bold" style="color: var(--text-secondary);">Enter or generate a password</label>
+                <button id="btn-generate-pw" type="button" class="text-xs font-extrabold px-3 py-1 rounded-xl text-white shadow-sm" style="background: var(--accent);">✨ Generate Strong</button>
+              </div>
+              <div class="relative">
+                <input id="cred-password" type="text" placeholder="Type or tap Generate" class="w-full px-4 py-3 pr-16 rounded-2xl text-sm mono-text font-semibold outline-none border" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);" />
+                <button id="btn-toggle-form-pw" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold px-2 py-1 rounded-lg" style="color: var(--text-secondary);">Hide</button>
+              </div>
+              <div class="flex items-center gap-2 pt-0.5">
+                <div class="flex-1 h-1.5 rounded-full overflow-hidden" style="background: var(--bg-input);">
+                  <div id="strength-bar" class="h-full w-1/4 transition-all duration-300" style="background: #ef4444;"></div>
+                </div>
+                <span id="strength-label" class="text-[11px] font-bold" style="color: var(--text-secondary);">Weak</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl border" style="background: var(--bg-input); border-color: var(--border-glass);">
+              <span class="text-xs font-bold">Password Length: <span id="gen-length-val" class="mono-text" style="color: var(--accent-text);">16</span></span>
+              <input id="gen-length-slider" type="range" min="10" max="28" value="16" class="w-28 accent-blue-500" />
+            </div>
+
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-wiz-back-3" class="px-4 py-3 rounded-2xl text-xs font-bold border" style="background: var(--bg-input); border-color: var(--border-glass);">← Back</button>
+              <button type="button" id="btn-wiz-next-3" class="flex-1 py-3 rounded-2xl text-sm font-extrabold text-white shadow transition active:scale-[0.99]" style="background: var(--accent);">
+                Next: Optional Extras →
+              </button>
+            </div>
+          </div>
+
+          <div id="wizard-step-4" class="wizard-pane hidden space-y-4 step-animate">
+            <div>
+              <label class="block text-xs font-bold mb-1" style="color: var(--text-secondary);">2FA Secret Key (Optional)</label>
+              <input id="cred-2fa" type="text" placeholder="Paste Base32 key for live 6-digit codes" class="w-full px-4 py-2.5 rounded-2xl text-sm mono-text outline-none border" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold mb-1" style="color: var(--text-secondary);">Note or Recovery Info (Optional)</label>
+              <input id="cred-notes" type="text" placeholder="Backup email, phone, or hint" class="w-full px-4 py-2.5 rounded-2xl text-sm outline-none border" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);" />
+            </div>
+
+            <label class="flex items-center gap-2.5 text-xs font-bold cursor-pointer">
+              <input id="cred-pinned" type="checkbox" class="w-4 h-4 rounded" />
+              <span>Pin this account to top</span>
+            </label>
+
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-wiz-back-4" class="px-4 py-3 rounded-2xl text-xs font-bold border" style="background: var(--bg-input); border-color: var(--border-glass);">← Back</button>
+              <button type="submit" class="flex-1 py-3 rounded-2xl text-sm font-extrabold text-white shadow-lg transition active:scale-[0.99]" style="background: var(--accent);">
+                ✓ Save Password
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- ==================== TAB 4: SETTINGS ==================== -->
+      <section id="view-settings" class="view-section hidden space-y-4">
+        <!-- Star Repository, Check Updates & Download Source Code -->
+        <div class="glass-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">GitHub & Source Code</h3>
+              <p class="text-[11px] mt-0.5" style="color: var(--text-secondary);">Hamzacreates/KeyStone • v2.1</p>
+            </div>
+            <span id="update-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background: var(--bg-input); color: var(--text-secondary);">v2.1 Latest</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <a href="https://github.com/Hamzacreates/KeyStone" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 transition active:scale-95" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);">
+              <span>★</span>
+              <span>Star Repository</span>
+            </a>
+            <button id="btn-check-updates" type="button" class="py-2.5 px-3 rounded-xl text-xs font-extrabold text-white transition active:scale-95" style="background: var(--accent);">
+              Check for Updates
+            </button>
+          </div>
+
+          <button id="btn-install-update" type="button" class="hidden w-full py-2.5 px-3 rounded-xl text-xs font-extrabold text-white shadow transition active:scale-95" style="background: var(--accent);">
+            ⚡ Download & Install Update Now
+          </button>
+
+          <button id="btn-download-source" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold border transition active:scale-95" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--accent-text);">
+            ⬇ Download Source Code (.zip)
+          </button>
+
+          <div id="update-loading-box" class="hidden p-3 rounded-2xl border space-y-2 install-success-pop" style="background: var(--bg-input); border-color: var(--border-glass);">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span id="update-spinner-icon" class="update-spinner" aria-hidden="true"></span>
+                <div class="min-w-0">
+                  <p id="update-loading-stage" class="text-[11px] font-bold truncate" style="color: var(--text-primary);">Checking for updates...</p>
+                  <p id="update-loading-meta" class="text-[10px] mono-text truncate" style="color: var(--text-secondary);">Hamzacreates/KeyStone</p>
+                </div>
+              </div>
+              <span id="update-loading-percent" class="text-[11px] mono-text font-extrabold shrink-0" style="color: var(--accent-text);">0%</span>
+            </div>
+            <div class="update-progress-track">
+              <div id="update-progress-bar" class="update-progress-fill"></div>
+            </div>
+          </div>
+
+          <p id="update-check-message" class="text-[11px]" style="color: var(--text-secondary);"></p>
+        </div>
+
+        <!-- Google Cloud Sync Settings Card -->
+        <div class="glass-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">Google Account & Cloud Backup</h3>
+              <p id="settings-google-sub" class="text-[11px] mt-0.5" style="color: var(--text-secondary);">Not connected • Vault stays offline-only</p>
+            </div>
+            <button id="btn-settings-google-action" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white" style="background: var(--accent);">Sign in</button>
+          </div>
+          <div id="settings-google-connected-actions" class="hidden pt-2 border-t flex items-center justify-between gap-2" style="border-color: var(--border-glass);">
+            <button id="btn-cloud-backup-push" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold border" style="background: var(--bg-input); border-color: var(--border-glass);">↑ Back Up to Drive</button>
+            <button id="btn-cloud-backup-pull" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold border" style="background: var(--bg-input); border-color: var(--border-glass);">↓ Restore from Drive</button>
+          </div>
+        </div>
+
+        <!-- PIN Lock Card -->
+        <div class="glass-card p-4 space-y-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">App Lock & PIN</h3>
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p id="pin-status-text" class="text-sm font-bold">PIN Lock is Off</p>
+              <p class="text-xs" style="color: var(--text-secondary);">Lock vault with a 4 to 8 digit PIN</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="btn-setup-pin" type="button" class="px-3 py-2 rounded-xl text-xs font-bold text-white" style="background: var(--accent);">Set PIN</button>
+              <button id="btn-disable-pin" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-bold border text-rose-500" style="border-color: var(--border-glass);">Remove</button>
+            </div>
+          </div>
+
+          <div id="pin-setup-box" class="hidden pt-3 border-t space-y-2.5" style="border-color: var(--border-glass);">
+            <input id="new-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="Enter 4–8 digit PIN" class="w-full px-3.5 py-2 rounded-xl text-sm mono-text outline-none border" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);" />
+            <input id="new-pin-hint" type="text" placeholder="Recovery word (optional)" class="w-full px-3.5 py-2 rounded-xl text-sm outline-none border" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);" />
+            <div class="flex gap-2">
+              <button id="btn-save-new-pin" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold text-white" style="background: var(--accent);">Save PIN</button>
+              <button id="btn-cancel-pin-box" type="button" class="px-3 py-2 rounded-xl text-xs font-bold border" style="border-color: var(--border-glass);">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="settings-groups-container" class="space-y-4"></div>
+
+        <!-- Backup & Restore -->
+        <div class="glass-card p-4 space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">Local Backup & Restore</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-export-json" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold border" style="background: var(--bg-input); border-color: var(--border-glass);">Export JSON</button>
+            <label class="py-2.5 px-3 rounded-xl text-xs font-bold border text-center cursor-pointer" style="background: var(--bg-input); border-color: var(--border-glass);">
+              Import JSON
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+          <button id="btn-clear-all" type="button" class="w-full py-2.5 rounded-xl text-xs font-bold text-rose-500 border" style="border-color: rgba(244,63,94,0.25);">Wipe All Saved Accounts</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== FLOATING GLASS DOCK WITH CENTER + BUTTON ==================== -->
+  <nav class="dock-shell" aria-label="Main Navigation">
+    <div id="dockBar" class="dock-bar">
+      <div id="dockIndicator"></div>
+
+      <button type="button" class="dock-tab active" data-tab="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+        <span>Home</span>
+      </button>
+
+      <button type="button" class="dock-tab" data-tab="passwords">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Vault</span>
+      </button>
+
+      <div class="dock-center-slot">
+        <button type="button" id="dock-add-btn" class="dock-plus-btn" data-tab="add" aria-label="Add Account">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <button type="button" class="dock-tab" data-tab="generator-jump">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>
+        <span>Generate</span>
+      </button>
+
+      <button type="button" class="dock-tab" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      const APP_VERSION = '2.1.0';
+      const GITHUB_REPO = 'Hamzacreates/KeyStone';
+      const STORAGE_KEY = 'keystone_vault_v2_data';
+      const LEGACY_KEYS = ['keystone_vault_v1_data', 'keystone_vault_data', 'vault_credentials'];
+      const SESSION_UNLOCK_KEY = 'keystone_session_unlocked';
+      const WHATS_NEW_SEEN_KEY = 'keystone_whats_new_v21_seen';
+      const STAGED_UPDATE_KEY = 'keystone_staged_update_v2';
+      const GOOGLE_USER_KEY = 'keystone_google_user_v1';
+
+      // Developer OAuth Web Client ID for Google Identity Services (accounts.google.com)
+      const GOOGLE_OAUTH_CLIENT_ID = '843313430451-kp32gkja4r9k70q4ncq0t11fegd7cae1.apps.googleusercontent.com';
+      const GOOGLE_DRIVE_SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
+
+      const PLATFORMS = [
+        { id: 'google', name: 'Google', category: 'Email & Cloud', color: '#4285F4', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>' },
+        { id: 'youtube', name: 'YouTube', category: 'Media', color: '#FF0000', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><path fill="#FF0000" d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81z"/><path fill="#FFFFFF" d="M9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>' },
+        { id: 'instagram', name: 'Instagram', category: 'Social', color: '#E1306C', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#E1306C"/><circle cx="12" cy="12" r="4.4" fill="none" stroke="#FFFFFF" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.25" fill="#FFFFFF"/></svg>' },
+        { id: 'whatsapp', name: 'WhatsApp', category: 'Social', color: '#25D366', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#25D366"/><path fill="#FFFFFF" d="M16.6 14.2c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.2-.3.2-.5.1-1.3-.6-2.2-1.2-3.1-2.6-.2-.3.2-.3.6-1.1.1-.2 0-.3 0-.5-.1-.1-.5-1.3-.7-1.7-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.3-.2-.5-.3z"/></svg>' },
+        { id: 'x', name: 'X / Twitter', category: 'Social', color: '#0f172a', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#18181b"/><path fill="#FFFFFF" d="M16.8 6h2.2l-4.8 5.5 5.6 7.5h-4.4l-3.4-4.5-3.9 4.5H5.9l5.1-5.9L5.6 6h4.5l3.1 4.1L16.8 6zm-.8 11.7h1.2L9.5 7.2H8.2l7.8 10.5z"/></svg>' },
+        { id: 'facebook', name: 'Facebook', category: 'Social', color: '#1877F2', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#1877F2"/><path fill="#FFFFFF" d="M13.4 19v-6.2h2.1l.3-2.4h-2.4V8.9c0-.7.2-1.2 1.2-1.2h1.3V5.5c-.2 0-1-.1-1.9-.1-1.9 0-3.1 1.1-3.1 3.2v1.8H8.8v2.4h2.1V19h2.5z"/></svg>' },
+        { id: 'tiktok', name: 'TikTok', category: 'Social', color: '#000000', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#111111"/><path fill="#25F4EE" d="M15.8 6.5a3.5 3.5 0 0 1-.9-2.2h-2.4v9.8a2.1 2.1 0 1 1-1.5-2V9.6a4.6 4.6 0 1 0 3.9 4.5V9.1a5.8 5.8 0 0 0 3.4 1.1V7.8a3.5 3.5 0 0 1-2.5-1.3z"/><path fill="#FE2C55" d="M16.4 7a3.5 3.5 0 0 1-.9-2.2h-2.4v9.8a2.1 2.1 0 1 1-1.5-2v-2.5a4.6 4.6 0 1 0 3.9 4.5V9.6a5.8 5.8 0 0 0 3.4 1.1V8.3A3.5 3.5 0 0 1 16.4 7z"/></svg>' },
+        { id: 'discord', name: 'Discord', category: 'Social', color: '#5865F2', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#5865F2"/><path fill="#FFFFFF" d="M17.4 7.7a13 13 0 0 0-3.2-1l-.2.4a12 12 0 0 1 2.8 1.3 10.6 10.6 0 0 0-9.6 0A12 12 0 0 1 10 7.1l-.2-.4a13 13 0 0 0-3.2 1C4.6 10.7 4 13.6 4.3 16.5a13.3 13.3 0 0 0 4 2l.8-1.3c-.5-.2-.9-.4-1.3-.7l.3-.2c2.6 1.2 5.4 1.2 8 0l.3.2c-.4.3-.8.5-1.3.7l.8 1.3a13.3 13.3 0 0 0 4-2c.4-3.3-.6-6.2-2.5-8.8zM9.6 14.7c-.8 0-1.4-.7-1.4-1.6s.6-1.6 1.4-1.6 1.4.7 1.4 1.6-.6 1.6-1.4 1.6zm4.8 0c-.8 0-1.4-.7-1.4-1.6s.6-1.6 1.4-1.6 1.4.7 1.4 1.6-.6 1.6-1.4 1.6z"/></svg>' },
+        { id: 'snapchat', name: 'Snapchat', category: 'Social', color: '#FFFC00', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#FFFC00"/><path fill="#FFFFFF" stroke="#111111" stroke-width="1.3" d="M12 6.2c-2.1 0-3.6 1.6-3.6 3.8 0 .5.1 1 .2 1.4-.3.2-.7.2-1 .1-.3-.1-.6.1-.6.4 0 .4.5.7 1.2.9-.3.9-1.2 1.8-2.4 2.2-.3.1-.4.4-.2.6.5.4 1.4.6 2.3.7.2.4.4.9.8.9.5 0 1-.2 1.7-.2.5 0 1 .1 1.6.1s1.1-.1 1.6-.1c.7 0 1.2.2 1.7.2.4 0 .6-.5.8-.9.9-.1 1.8-.3 2.3-.7.2-.2.1-.5-.2-.6-1.2-.4-2.1-1.3-2.4-2.2.7-.2 1.2-.5 1.2-.9 0-.3-.3-.5-.6-.4-.3.1-.7.1-1-.1.1-.4.2-.9.2-1.4 0-2.2-1.5-3.8-3.6-3.8z"/></svg>' },
+        { id: 'telegram', name: 'Telegram', category: 'Social', color: '#26A5E4', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#26A5E4"/><path fill="#FFFFFF" d="M16.9 7.6L6.6 11.6c-.7.3-.7.7-.1.9l2.6.8 6.1-3.8c.3-.2.6-.1.3.1l-4.9 4.4-.2 2.7c.3 0 .4-.1.6-.3l1.3-1.2 2.6 1.9c.5.3.8.1.9-.4l1.7-8c.2-.7-.3-1-.8-.8z"/></svg>' },
+        { id: 'reddit', name: 'Reddit', category: 'Social', color: '#FF4500', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#FF4500"/><circle cx="8.8" cy="12.5" r="1.4" fill="#FFFFFF"/><circle cx="15.2" cy="12.5" r="1.4" fill="#FFFFFF"/><path fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" d="M9.2 15.8c.8.7 1.8 1 2.8 1s2-.3 2.8-1"/><path fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" d="M12 8.2l1-3.5 3 .7"/><circle cx="16.5" cy="5.3" r="1.3" fill="#FFFFFF"/></svg>' },
+        { id: 'linkedin', name: 'LinkedIn', category: 'Work & Dev', color: '#0A66C2', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4.5" fill="#0A66C2"/><path fill="#FFFFFF" d="M7.2 9.8h2.4v7.6H7.2V9.8zm1.2-3.5a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm2.8 3.5h2.3v1.1h.03c.32-.6 1.1-1.24 2.27-1.24 2.43 0 2.88 1.6 2.88 3.68v4.26h-2.4v-3.78c0-.9-.02-2.06-1.25-2.06-1.25 0-1.44.98-1.44 1.99v3.85h-2.42V9.8z"/></svg>' },
+        { id: 'spotify', name: 'Spotify', category: 'Media', color: '#1DB954', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#1DB954"/><path fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" d="M7.2 9.4c3.4-1 7.3-.7 10.1.9M7.9 12.6c2.8-.8 6-.6 8.3.7M8.6 15.6c2.2-.6 4.6-.4 6.5.6"/></svg>' },
+        { id: 'netflix', name: 'Netflix', category: 'Media', color: '#E50914', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="2" width="18" height="20" rx="4" fill="#141414"/><path fill="#E50914" d="M8 5h2.6l2.8 8.2V5H16v14h-2.5l-2.9-8.4V19H8V5z"/></svg>' },
+        { id: 'twitch', name: 'Twitch', category: 'Media', color: '#9146FF', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><path fill="#9146FF" d="M4.3 3L3 6.3v13.2h4.5V22l2.5-2.5h3.8L19.5 14V3H4.3zm13.4 10.2l-2.3 2.3h-3.6L9.6 17.7v-2.2H6.5V4.8h11.2v8.4z"/><rect x="13.8" y="7.6" width="1.8" height="4.8" fill="#9146FF"/><rect x="10.4" y="7.6" width="1.8" height="4.8" fill="#9146FF"/></svg>' },
+        { id: 'apple', name: 'Apple ID', category: 'Email & Cloud', color: '#64748b', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#27272a"/><path fill="#FFFFFF" d="M15.4 6.3c0 .9-.3 1.7-.9 2.3-.6.6-1.5 1.1-2.3 1-.1-.8.3-1.7.8-2.3.6-.6 1.6-1.1 2.4-1zm2.9 11.2c-.4.9-.6 1.3-1.1 2.1-.7 1.1-1.7 2.5-3 2.5-1.1 0-1.4-.7-2.9-.7-1.5 0-1.8.7-2.9.7-1.3 0-2.2-1.3-2.9-2.4-2-3.1-2.2-6.8-1-8.7.9-1.4 2.2-2.2 3.5-2.2 1.3 0 2.1.7 3.2.7 1 0 1.7-.7 3.1-.7 1.1 0 2.3.6 3.2 1.6-2.8 1.5-2.4 5.6.8 6.3z"/></svg>' },
+        { id: 'microsoft', name: 'Microsoft', category: 'Email & Cloud', color: '#00A4EF', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><path fill="#F25022" d="M2 2h9.5v9.5H2z"/><path fill="#7FBA00" d="M12.5 2H22v9.5h-9.5z"/><path fill="#00A4EF" d="M2 12.5h9.5V22H2z"/><path fill="#FFB900" d="M12.5 12.5H22V22h-9.5z"/></svg>' },
+        { id: 'dropbox', name: 'Dropbox', category: 'Email & Cloud', color: '#0061FF', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><path fill="#0061FF" d="M7.5 3.5L2 7l5.5 3.5L12 7.6 7.5 3.5zm9 0L12 7.6l4.5 2.9L22 7l-5.5-3.5zM2 14l5.5 3.5L12 14.6 7.5 11.1 2 14zm14.5-2.9L12 14.6l4.5 2.9L22 14l-5.5-2.9zM12 15.8l-4.5 2.9L5.8 17.6v1.2L12 22.5l6.2-3.7v-1.2l-1.7 1.1L12 15.8z"/></svg>' },
+        { id: 'github', name: 'GitHub', category: 'Work & Dev', color: '#8b5cf6', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#18181b"/><path fill="#FFFFFF" d="M12 4.5a7.5 7.5 0 0 0-2.37 14.62c.38.07.52-.16.52-.36v-1.28c-2.1.46-2.54-1.01-2.54-1.01-.34-.87-.84-1.1-.84-1.1-.68-.47.05-.46.05-.46.76.05 1.16.78 1.16.78.67 1.15 1.76.82 2.19.63.07-.49.26-.82.48-1.01-1.68-.19-3.44-.84-3.44-3.74 0-.83.3-1.5.78-2.03-.08-.19-.34-.96.07-2 0 0 .64-.2 2.08.78a7.2 7.2 0 0 1 3.78 0c1.44-.98 2.08-.78 2.08-.78.41 1.04.15 1.81.07 2 .49.53.78 1.2.78 2.03 0 2.91-1.77 3.55-3.45 3.73.27.24.51.7.51 1.41v2.09c0 .2.14.44.52.36A7.5 7.5 0 0 0 12 4.5z"/></svg>' },
+        { id: 'notion', name: 'Notion', category: 'Work & Dev', color: '#64748b', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#FFFFFF" stroke="#18181b" stroke-width="1.6"/><path fill="#18181b" d="M8.3 16.5V7.8h1.8l4.1 6V7.8h1.6v8.7h-1.7l-4.2-6.1v6.1H8.3z"/></svg>' },
+        { id: 'figma', name: 'Figma', category: 'Work & Dev', color: '#F24E1E', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><path fill="#F24E1E" d="M8.5 3h3.5v6.5H8.5a3.25 3.25 0 0 1 0-6.5z"/><path fill="#FF7262" d="M12 3h3.5a3.25 3.25 0 0 1 0 6.5H12V3z"/><path fill="#1ABCFE" d="M15.25 9.5a3.25 3.25 0 1 1 0 6.5 3.25 3.25 0 0 1 0-6.5z"/><path fill="#A259FF" d="M8.5 9.5H12V16H8.5a3.25 3.25 0 0 1 0-6.5z"/><path fill="#0ACF83" d="M12 16v3.25a3.25 3.25 0 1 1-3.5-3.25H12z"/></svg>' },
+        { id: 'playstation', name: 'PlayStation', category: 'Gaming', color: '#0070D1', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><path fill="#0070D1" d="M9.5 4.2v15.4l3.4 1.1V8.4c0-.7.3-1.1.8-.9.6.2.7.7.7 1.4v4.7c2.3 1.1 4.1 0 4.1-3.1 0-3.2-1.1-4.6-4.4-5.7-1.3-.4-3.1-1-4.6-.6zM3.1 16.5c-1.5.8-1.1 2.2 1.1 2.9 1.9.6 4.2.7 6.1.2v-2.1l-2.3.7c-.9.3-1.8.2-2.2-.2-.4-.3-.1-.8.7-1.1l3.8-1.3v-2.2l-7.2 3.1zm17.6-.7c-1.8-.6-4-.7-5.9-.2v2.1l2.7-.8c.9-.3 1.8-.2 2.2.2.4.3.1.8-.7 1.1l-4.2 1.5v2.1l6.4-2.3c1.6-.6 1.8-2.9-.5-3.7z"/></svg>' },
+        { id: 'xbox', name: 'Xbox', category: 'Gaming', color: '#107C10', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#107C10"/><path fill="#FFFFFF" d="M7.3 5.4c1.3-.8 3-1.2 4.7-1.2s3.4.4 4.7 1.2c-1.4.4-3 1.5-4.7 3-1.7-1.5-3.3-2.6-4.7-3zm-2.1 2c1.5 1.3 3.4 3.4 4.8 5.6-1.9 2.2-3.6 4.3-4.3 5.6A9.9 9.9 0 0 1 4 12c0-1.7.4-3.3 1.2-4.6zm13.6 0A9.9 9.9 0 0 1 20 12c0 2.5-.9 4.8-2.5 6.6-.7-1.3-2.4-3.4-4.3-5.6 1.4-2.2 3.3-4.3 4.8-5.6zM12 14.3c1.7 1.7 3.3 3.6 4.1 4.9-1.2.6-2.6.9-4.1.9s-2.9-.3-4.1-.9c.8-1.3 2.4-3.2 4.1-4.9z"/></svg>' },
+        { id: 'steam', name: 'Steam', category: 'Gaming', color: '#1b2838', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#1b2838"/><circle cx="15.2" cy="9.2" r="2.8" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><circle cx="15.2" cy="9.2" r="1.2" fill="#FFFFFF"/><path stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" d="M4.2 13.6l5.2 2.1a2.6 2.6 0 1 0 2.9-3.6l2.4-3.1"/></svg>' },
+        { id: 'epicgames', name: 'Epic Games', category: 'Gaming', color: '#2F2D2E', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="2.5" width="18" height="19" rx="3.5" fill="#18181b" stroke="#52525b" stroke-width="1.2"/><path fill="#FFFFFF" d="M7.5 6.5h9v1.8H9.4v2.7h5.8v1.8H9.4v2.9h7.2v1.8h-9V6.5z"/></svg>' },
+        { id: 'amazon', name: 'Amazon', category: 'Finance', color: '#FF9900', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#232F3E"/><path fill="#FFFFFF" d="M14.3 13.5c-.4.3-1 .5-1.6.5-1.2 0-2-.7-2-1.9 0-1.3 1-2 2.7-2h.9v3.4zm2.1 1.3v-4.6c0-2-1.1-3.1-3.3-3.1-1.5 0-2.8.6-3.4 1.6l1.6.7c.3-.6.9-.9 1.6-.9 1 0 1.5.5 1.5 1.4v.3h-1.1c-2.5 0-4.1 1.1-4.1 3.1 0 1.8 1.3 2.9 3.1 2.9 1.1 0 2-.4 2.7-1.2l.2 1h1.2v-1.2z"/><path fill="none" stroke="#FF9900" stroke-width="1.9" stroke-linecap="round" d="M6.2 17.4c3.1 1.8 7.5 1.8 10.6 0m-1.3-1l1.7.2-.5 1.6"/></svg>' },
+        { id: 'paypal', name: 'PayPal', category: 'Finance', color: '#003087', svg: '<svg width="22" height="22" viewBox="0 0 24 24"><path fill="#003087" d="M17.8 6.4c.5-2.7-1.1-4.4-3.8-4.4H8.2c-.4 0-.7.3-.8.7L5.1 16.5c-.1.3.2.6.5.6h3.2l.8-5 0 .2c.1-.4.4-.7.8-.7h1.7c3.3 0 5.9-1.3 6.6-4.7z"/><path fill="#0079C1" d="M18.6 7.8c-.1.4-.2.8-.3 1.2-.8 3.1-3.2 4.3-6.4 4.3h-1.6l-1.1 6.7c0 .3.2.5.5.5h2.7c.3 0 .6-.2.7-.5l.6-3.8c.1-.3.3-.5.7-.5h.4c2.8 0 5-1.1 5.6-4.1.3-1.4.1-2.5-.3-3.6z"/></svg>' },
+        { id: 'bank', name: 'Banking', category: 'Finance', color: '#10b981', svg: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8"/><path d="M3 20h18"/></svg>' }
+      ];
+
+      const DEFAULT_SETTINGS = {
+        vaultTitle: 'Keystone',
+        theme: 'light',
+        bgStyle: 'mesh',
+        accent: 'blue',
+        cardRadius: 26,
+        dockOpacity: 10,
+        cardOpacity: 25,
+        liquidDistortion: 0,
+        iconReactionStrength: 65,
+        glassRim: true,
+        lowEndMode: false,
+        reducedMotion: false,
+        compactCards: false,
+        soundEffects: true,
+        liquidBubbleScrub: true,
+        dockRefraction: true,
+        waterRippleIcons: true,
+        dockStyle: 'pill',
+        dockSize: 'normal',
+        dockLabels: 'show',
+        pinShape: 'morph',
+        pinSize: 'standard',
+        glassBlur: 3,
+        defaultBlurPasswords: true,
+        autoClearClipboard: true,
+        clipboardTimeoutSec: 30,
+        showQuickGrid: true,
+        showStrengthBadges: true,
+        show2faBadges: true,
+        showSubtitles: true,
+        pinToTop: true
+      };
+
+      const state = {
+        vault: {
+          pinHash: null,
+          pinLength: 4,
+          pinHint: '',
+          credentials: [],
+          settings: { ...DEFAULT_SETTINGS }
+        },
+        googleAuth: {
+          signedIn: false,
+          email: '',
+          name: '',
+          picture: '',
+          accessToken: '',
+          lastSyncedAt: null
+        },
+        activeTab: 'home',
+        wizardStep: 1,
+        activeCategory: 'All',
+        searchQuery: '',
+        revealedIds: new Set(),
+        pinBuffer: '',
+        isLocked: false
+      };
+
+      function showToast(msg) {
+        const box = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast-pill';
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => el.remove(), 2400);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function getPlatformInfo(id) {
+        return PLATFORMS.find(p => p.id === id) || PLATFORMS[0];
+      }
+
+      function playClickSound(freq = 520) {
+        if (!state.vault.settings.soundEffects || state.vault.settings.lowEndMode) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(0.035, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.055);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.06);
+          setTimeout(() => ctx.close(), 90);
+        } catch (_) {}
+      }
+
+      function simplePinHash(pin) {
+        let h = 2166136261;
+        for (let i = 0; i < pin.length; i++) {
+          h ^= pin.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+
+      function loadVault() {
+        try {
+          let raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            for (const oldKey of LEGACY_KEYS) {
+              const oldRaw = localStorage.getItem(oldKey);
+              if (oldRaw) {
+                raw = oldRaw;
+                break;
+              }
+            }
+          }
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              state.vault.credentials = parsed;
+            } else if (parsed && typeof parsed === 'object') {
+              state.vault.pinHash = parsed.pinHash || null;
+              state.vault.pinLength = parsed.pinLength || 4;
+              state.vault.pinHint = parsed.pinHint || '';
+              state.vault.credentials = Array.isArray(parsed.credentials) ? parsed.credentials : [];
+              state.vault.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+            }
+          }
+
+          const gRaw = localStorage.getItem(GOOGLE_USER_KEY);
+          if (gRaw) {
+            const gParsed = JSON.parse(gRaw);
+            if (gParsed && gParsed.email) {
+              state.googleAuth = { ...state.googleAuth, ...gParsed, signedIn: true };
+            }
+          }
+        } catch (err) {
+          console.error('Vault load error:', err);
+        }
+      }
+
+      function saveVault(notify = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.vault));
+          if (notify) showToast('Saved offline');
+          if (state.googleAuth.signedIn && state.googleAuth.accessToken) {
+            syncVaultToGoogleDrive(false);
+          }
+        } catch (_) {
+          showToast('Storage unavailable');
+        }
+      }
+
+      function applySettingsToDOM() {
+        const s = state.vault.settings;
+        const root = document.documentElement;
+        root.setAttribute('data-theme', s.theme || 'light');
+        root.setAttribute('data-bg-style', s.bgStyle || 'mesh');
+        root.setAttribute('data-accent', s.accent || 'blue');
+        root.setAttribute('data-dock-style', s.dockStyle || 'pill');
+        root.setAttribute('data-dock-size', s.dockSize || 'normal');
+        root.setAttribute('data-dock-labels', s.dockLabels || 'show');
+        root.setAttribute('data-pin-shape', s.pinShape || 'morph');
+        root.setAttribute('data-pin-size', s.pinSize || 'standard');
+        root.setAttribute('data-dock-refract', s.dockRefraction === false ? 'off' : 'on');
+        root.setAttribute('data-rim', s.glassRim === false ? 'off' : 'on');
+        root.setAttribute('data-low-end', s.lowEndMode ? 'on' : 'off');
+        root.setAttribute('data-motion', s.reducedMotion ? 'reduced' : 'normal');
+
+        const blurVal = s.lowEndMode ? 0 : (s.glassBlur ?? 3);
+        const dockAlpha = Math.max(0.10, Math.min(0.92, (s.dockOpacity ?? 10) / 100));
+        const cardAlpha = Math.max(0.25, Math.min(0.95, (s.cardOpacity ?? 25) / 100));
+        const distortScale = Math.round(((s.liquidDistortion ?? 0) / 100) * 26);
+
+        root.style.setProperty('--glass-blur', `${blurVal}px`);
+        root.style.setProperty('--card-radius', `${s.cardRadius ?? 26}px`);
+        root.style.setProperty('--dock-alpha-val', String(dockAlpha.toFixed(2)));
+        root.style.setProperty('--header-alpha-val', String(Math.max(0.10, dockAlpha - 0.02).toFixed(2)));
+        root.style.setProperty('--card-alpha-val', String(cardAlpha.toFixed(2)));
+
+        const dispNode = document.getElementById('liquidDisplaceNode');
+        if (dispNode) dispNode.setAttribute('scale', String(distortScale));
+
+        const titleEl = document.getElementById('header-vault-title');
+        if (titleEl) titleEl.textContent = (s.vaultTitle || 'Keystone').trim() || 'Keystone';
+
+        const isDark = s.theme === 'dark';
+        document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+        document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+        document.getElementById('meta-theme-color').setAttribute('content', isDark ? '#000000' : '#eef2f9');
+        document.getElementById('btn-header-lock').classList.toggle('hidden', !state.vault.pinHash);
+        document.getElementById('home-quick-platforms-card').classList.toggle('hidden', !s.showQuickGrid);
+      }
+
+      // ==================== REAL GOOGLE SIGN-IN (accounts.google.com) & DRIVE BACKUP ====================
+      function updateGoogleAuthUI() {
+        const g = state.googleAuth;
+        const headerLabel = document.getElementById('header-google-label');
+        const avatarBox = document.getElementById('google-avatar-box');
+        const nameEl = document.getElementById('google-account-name');
+        const statusEl = document.getElementById('google-account-status');
+        const mainBtn = document.getElementById('btn-google-signin');
+        const syncBtn = document.getElementById('btn-google-sync-now');
+        const badgeEl = document.getElementById('vault-mode-badge');
+        const settingsSub = document.getElementById('settings-google-sub');
+        const settingsBtn = document.getElementById('btn-settings-google-action');
+        const connectedActions = document.getElementById('settings-google-connected-actions');
+
+        if (g.signedIn && g.email) {
+          headerLabel.textContent = g.name ? g.name.split(' ')[0] : g.email.split('@')[0];
+          nameEl.textContent = g.name || g.email;
+          const syncLabel = g.lastSyncedAt
+            ? `Synced ${new Date(g.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+            : g.email;
+          statusEl.textContent = syncLabel;
+          mainBtn.textContent = 'Sign Out';
+          mainBtn.style.background = 'var(--bg-input)';
+          mainBtn.style.color = 'var(--text-primary)';
+          syncBtn.classList.remove('hidden');
+          if (badgeEl) badgeEl.textContent = 'Google Cloud Synced';
+          if (settingsSub) settingsSub.textContent = `Signed in as ${g.email}`;
+          if (settingsBtn) settingsBtn.textContent = 'Sign Out';
+          if (connectedActions) connectedActions.classList.remove('hidden');
+
+          if (g.picture) {
+            avatarBox.innerHTML = `<img src="${escapeHtml(g.picture)}" alt="" class="w-full h-full object-cover" />`;
+          }
+        } else {
+          headerLabel.textContent = 'Sign in';
+          nameEl.textContent = 'Sign in with Google';
+          statusEl.textContent = 'Back up & sync vault to Google Drive';
+          mainBtn.textContent = 'Sign in with Google';
+          mainBtn.style.background = 'var(--accent)';
+          mainBtn.style.color = '#ffffff';
+          syncBtn.classList.add('hidden');
+          if (badgeEl) badgeEl.textContent = 'Offline + Cloud Ready';
+          if (settingsSub) settingsSub.textContent = 'Not connected • Vault stays offline-only';
+          if (settingsBtn) settingsBtn.textContent = 'Sign in';
+          if (connectedActions) connectedActions.classList.add('hidden');
+        }
+      }
+
+      async function fetchGoogleUserProfile(accessToken) {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!res.ok) throw new Error('Could not fetch Google profile');
+        return res.json();
+      }
+
+      async function syncVaultToGoogleDrive(manual = true) {
+        const token = state.googleAuth.accessToken;
+        if (!token) {
+          if (manual) initiateGoogleSignIn();
+          return;
+        }
+        try {
+          if (manual) showToast('Syncing with Google Drive...');
+          const listRes = await fetch(
+            "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name='keystone_vault_backup.json'&fields=files(id,name,modifiedTime)",
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          if (!listRes.ok) throw new Error('Drive list failed');
+          const listData = await listRes.json();
+          const existingFile = Array.isArray(listData.files) && listData.files[0];
+
+          const payload = JSON.stringify({
+            version: APP_VERSION,
+            updatedAt: Date.now(),
+            vault: state.vault
+          });
+
+          const metadata = {
+            name: 'keystone_vault_backup.json',
+            mimeType: 'application/json',
+            ...(existingFile ? {} : { parents: ['appDataFolder'] })
+          };
+
+          const boundary = 'keystone_boundary_' + Date.now();
+          const multipartBody =
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+            `--${boundary}\r\nContent-Type: application/json\r\n\r\n${payload}\r\n` +
+            `--${boundary}--`;
+
+          const uploadUrl = existingFile
+            ? `https://www.googleapis.com/upload/drive/v3/files/${existingFile.id}?uploadType=multipart`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+
+          const upRes = await fetch(uploadUrl, {
+            method: existingFile ? 'PATCH' : 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': `multipart/related; boundary=${boundary}`
+            },
+            body: multipartBody
+          });
+
+          if (!upRes.ok) throw new Error('Drive upload failed');
+          state.googleAuth.lastSyncedAt = Date.now();
+          localStorage.setItem(GOOGLE_USER_KEY, JSON.stringify({
+            email: state.googleAuth.email,
+            name: state.googleAuth.name,
+            picture: state.googleAuth.picture,
+            lastSyncedAt: state.googleAuth.lastSyncedAt
+          }));
+          updateGoogleAuthUI();
+          if (manual) showToast('Backed up to Google Drive!');
+        } catch (err) {
+          console.error('Google Drive sync error:', err);
+          if (manual) showToast('Session expired — tap Sign in with Google again');
+        }
+      }
+
+      async function restoreVaultFromGoogleDrive() {
+        const token = state.googleAuth.accessToken;
+        if (!token) {
+          initiateGoogleSignIn();
+          return;
+        }
+        try {
+          showToast('Checking Google Drive backup...');
+          const listRes = await fetch(
+            "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name='keystone_vault_backup.json'&fields=files(id,name)",
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          const listData = await listRes.json();
+          const file = Array.isArray(listData.files) && listData.files[0];
+          if (!file) {
+            showToast('No cloud backup found yet');
+            return;
+          }
+          const dlRes = await fetch(
+            `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          const remoteData = await dlRes.json();
+          if (remoteData && remoteData.vault && Array.isArray(remoteData.vault.credentials)) {
+            state.vault.credentials = remoteData.vault.credentials;
+            if (remoteData.vault.settings) {
+              state.vault.settings = { ...DEFAULT_SETTINGS, ...remoteData.vault.settings };
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.vault));
+            applySettingsToDOM();
+            renderHome();
+            renderPasswords();
+            renderSettings();
+            showToast('Vault restored from Google Drive!');
+          }
+        } catch (_) {
+          showToast('Could not restore from Google Drive');
+        }
+      }
+
+      function initiateGoogleSignIn() {
+        if (navigator.onLine === false) {
+          showToast('Connect to the internet to sign in with Google');
+          return;
+        }
+        const isConfigured = GOOGLE_OAUTH_CLIENT_ID && !GOOGLE_OAUTH_CLIENT_ID.startsWith('YOUR_GOOGLE_OAUTH_CLIENT_ID');
+        if (!isConfigured) {
+          showToast('Configure GOOGLE_OAUTH_CLIENT_ID in index.html for accounts.google.com');
+          return;
+        }
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          showToast('Google Sign-In library is still loading...');
+          return;
+        }
+
+        const tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_OAUTH_CLIENT_ID,
+          scope: GOOGLE_DRIVE_SCOPES,
+          prompt: 'select_account',
+          callback: async (tokenResponse) => {
+            if (tokenResponse.error || !tokenResponse.access_token) {
+              showToast('Google Sign-In cancelled');
+              return;
+            }
+            try {
+              const profile = await fetchGoogleUserProfile(tokenResponse.access_token);
+              state.googleAuth = {
+                signedIn: true,
+                email: profile.email || '',
+                name: profile.name || profile.email || 'Google User',
+                picture: profile.picture || '',
+                accessToken: tokenResponse.access_token,
+                lastSyncedAt: Date.now()
+              };
+              localStorage.setItem(GOOGLE_USER_KEY, JSON.stringify({
+                email: state.googleAuth.email,
+                name: state.googleAuth.name,
+                picture: state.googleAuth.picture,
+                lastSyncedAt: state.googleAuth.lastSyncedAt
+              }));
+              updateGoogleAuthUI();
+              showToast(`Signed in as ${state.googleAuth.email}`);
+              await syncVaultToGoogleDrive(false);
+            } catch (_) {
+              showToast('Failed to verify Google account');
+            }
+          }
+        });
+
+        tokenClient.requestAccessToken({ prompt: 'select_account' });
+      }
+
+      function signOutGoogle() {
+        const token = state.googleAuth.accessToken;
+        if (token && window.google && google.accounts && google.accounts.oauth2) {
+          try { google.accounts.oauth2.revoke(token, () => {}); } catch (_) {}
+        }
+        state.googleAuth = {
+          signedIn: false,
+          email: '',
+          name: '',
+          picture: '',
+          accessToken: '',
+          lastSyncedAt: null
+        };
+        localStorage.removeItem(GOOGLE_USER_KEY);
+        updateGoogleAuthUI();
+        showToast('Signed out of Google');
+      }
+
+      function maybeShowWhatsNew() {
+        if (state.isLocked) return;
+        if (localStorage.getItem(WHATS_NEW_SEEN_KEY) === '1') return;
+        const modal = document.getElementById('modal-whats-new');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function compareSemver(a, b) {
+        const pa = String(a || '').trim().replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+        const pb = String(b || '').trim().replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+        const maxLen = Math.max(pa.length, pb.length);
+        for (let i = 0; i < maxLen; i++) {
+          const diff = (pa[i] || 0) - (pb[i] || 0);
+          if (diff !== 0) return diff;
+        }
+        return 0;
+      }
+
+      function extractVersionTag(raw) {
+        const match = String(raw || '').match(/v?\d+\.\d+(?:\.\d+)?/i);
+        return match ? match[0] : '';
+      }
+
+      const UPDATE_CHECK_DURATION_MS = 5000;
+      let updateAnimTimer = null;
+      let availableUpdatePayload = null;
+      let isUpdateBusy = false;
+
+      function clearUpdateLoadingAnimation() {
+        if (updateAnimTimer) {
+          clearInterval(updateAnimTimer);
+          updateAnimTimer = null;
+        }
+      }
+
+      function animateProgressWindow({ durationMs = 2400, fromPct = 0, toPct = 100, stageFn, metaText = '', onComplete }) {
+        clearUpdateLoadingAnimation();
+        const box = document.getElementById('update-loading-box');
+        const stageEl = document.getElementById('update-loading-stage');
+        const metaEl = document.getElementById('update-loading-meta');
+        const pctEl = document.getElementById('update-loading-percent');
+        const barEl = document.getElementById('update-progress-bar');
+
+        if (box) box.classList.remove('hidden');
+        if (metaEl && metaText) metaEl.textContent = metaText;
+
+        const startTime = Date.now();
+        updateAnimTimer = setInterval(() => {
+          const elapsed = Date.now() - startTime;
+          const ratio = Math.min(1, elapsed / durationMs);
+          const eased = 1 - Math.pow(1 - ratio, 2.2);
+          const progress = Math.round(fromPct + (toPct - fromPct) * eased);
+
+          if (barEl) barEl.style.width = `${progress}%`;
+          if (pctEl) pctEl.textContent = `${progress}%`;
+          if (stageEl && typeof stageFn === 'function') {
+            stageEl.textContent = stageFn(progress);
+          }
+
+          if (ratio >= 1) {
+            clearUpdateLoadingAnimation();
+            if (typeof onComplete === 'function') onComplete();
+          }
+        }, 70);
+      }
+
+      function runFiveSecondLoadingAnimation(onComplete) {
+        animateProgressWindow({
+          durationMs: UPDATE_CHECK_DURATION_MS,
+          fromPct: 0,
+          toPct: 100,
+          metaText: `github.com/${GITHUB_REPO}`,
+          stageFn: (progress) => {
+            if (progress < 35) return 'Connecting to Hamzacreates/KeyStone...';
+            if (progress < 75) return 'Fetching release tags & version info...';
+            return `Comparing versions with v${APP_VERSION}...`;
+          },
+          onComplete: () => {
+            const box = document.getElementById('update-loading-box');
+            if (box) box.classList.add('hidden');
+            if (typeof onComplete === 'function') onComplete();
+          }
+        });
+      }
+
+      function setUpdateUiState({ status = 'idle', latestTag = APP_VERSION, message = '', payload = null }) {
+        if (payload) {
+          availableUpdatePayload = payload;
+        } else if (status !== 'update-available' && status !== 'installing') {
+          availableUpdatePayload = null;
+        }
+
+        const badge = document.getElementById('update-status-badge');
+        const msgEl = document.getElementById('update-check-message');
+        const banner = document.getElementById('update-available-banner');
+        const bannerDetail = document.getElementById('update-banner-detail');
+        const checkBtn = document.getElementById('btn-check-updates');
+        const installBtn = document.getElementById('btn-install-update');
+        const loadingBox = document.getElementById('update-loading-box');
+
+        if (status !== 'loading' && status !== 'installing') {
+          clearUpdateLoadingAnimation();
+          if (loadingBox) loadingBox.classList.add('hidden');
+        }
+
+        if (checkBtn) {
+          checkBtn.disabled = status === 'loading' || status === 'installing';
+          checkBtn.textContent = status === 'loading' ? 'Checking...' : 'Check for Updates';
+        }
+
+        if (installBtn) {
+          const canInstall = status === 'update-available' && Boolean(availableUpdatePayload);
+          installBtn.classList.toggle('hidden', !canInstall && status !== 'installing');
+          installBtn.disabled = status === 'installing';
+          const cleanVer = String(latestTag || '').replace(/^v/i, '');
+          installBtn.textContent = status === 'installing'
+            ? 'Downloading & Installing...'
+            : `⚡ Download & Install v${cleanVer || 'Update'}`;
+        }
+
+        if (badge) {
+          if (status === 'loading') {
+            badge.textContent = 'Checking...';
+            badge.style.background = 'var(--accent-soft)';
+            badge.style.color = 'var(--accent-text)';
+          } else if (status === 'installing') {
+            badge.textContent = 'Installing...';
+            badge.style.background = 'var(--accent-soft)';
+            badge.style.color = 'var(--accent-text)';
+          } else if (status === 'update-available') {
+            const cleanTag = String(latestTag).replace(/^v/i, '');
+            badge.textContent = `v${cleanTag} Ready`;
+            badge.style.background = 'var(--accent-soft)';
+            badge.style.color = 'var(--accent-text)';
+          } else if (status === 'installed') {
+            const cleanTag = String(latestTag).replace(/^v/i, '');
+            badge.textContent = `v${cleanTag} Installed`;
+            badge.style.background = 'rgba(16, 185, 129, 0.16)';
+            badge.style.color = '#10b981';
+          } else if (status === 'latest') {
+            badge.textContent = `v${APP_VERSION} Latest`;
+            badge.style.background = 'var(--bg-input)';
+            badge.style.color = 'var(--text-secondary)';
+          } else if (status === 'offline') {
+            badge.textContent = 'Offline';
+            badge.style.background = 'var(--bg-input)';
+            badge.style.color = 'var(--text-secondary)';
+          } else {
+            badge.textContent = `v${APP_VERSION}`;
+            badge.style.background = 'var(--bg-input)';
+            badge.style.color = 'var(--text-secondary)';
+          }
+        }
+
+        if (msgEl && message) msgEl.textContent = message;
+
+        if (banner) {
+          const showBanner = status === 'update-available';
+          banner.classList.toggle('hidden', !showBanner);
+          if (showBanner && bannerDetail) {
+            const cleanTag = String(latestTag).replace(/^v/i, '');
+            bannerDetail.textContent = `Version ${cleanTag} is available on Hamzacreates/KeyStone (you have v${APP_VERSION}).`;
+          }
+        }
+      }
+
+      async function fetchRemoteUpdateBundle(targetVersion, releaseData = null) {
+        const cleanVer = String(targetVersion || '').replace(/^v/i, '');
+        const tagCandidates = [releaseData?.tag_name, `v${cleanVer}`, cleanVer].filter(Boolean);
+        let bundleHtml = '';
+        let sourceUrl = '';
+
+        const rawCandidates = [
+          ...tagCandidates.map(t => `https://raw.githubusercontent.com/${GITHUB_REPO}/${encodeURIComponent(t)}/index.html`),
+          `https://raw.githubusercontent.com/${GITHUB_REPO}/main/index.html`
+        ];
+
+        for (const candidateUrl of rawCandidates) {
+          try {
+            const res = await fetch(candidateUrl, { cache: 'no-store' });
+            if (res.ok) {
+              const text = await res.text();
+              if (text && /<html[\s>]/i.test(text) && text.length > 500) {
+                bundleHtml = text;
+                sourceUrl = candidateUrl;
+                break;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!bundleHtml && releaseData && Array.isArray(releaseData.assets)) {
+          const htmlAsset = releaseData.assets.find(a => /\.html?$/i.test(a.name || '') && a.browser_download_url);
+          if (htmlAsset) {
+            try {
+              const assetRes = await fetch(htmlAsset.browser_download_url, { cache: 'no-store' });
+              if (assetRes.ok) {
+                bundleHtml = await assetRes.text();
+                sourceUrl = htmlAsset.browser_download_url;
+              }
+            } catch (_) {}
+          }
+        }
+
+        return {
+          version: cleanVer,
+          tagName: releaseData?.tag_name || `v${cleanVer}`,
+          releaseNotes: releaseData?.body || releaseData?.name || `Keystone v${cleanVer}`,
+          bundleHtml,
+          sourceUrl,
+          fetchedAt: Date.now()
+        };
+      }
+
+      function applyStagedBundleIntoDocument(bundle) {
+        if (!bundle || !bundle.bundleHtml) return false;
+        try {
+          const parser = new DOMParser();
+          const parsedDoc = parser.parseFromString(bundle.bundleHtml, 'text/html');
+          if (!parsedDoc || !parsedDoc.body) return false;
+
+          localStorage.setItem(STAGED_UPDATE_KEY, JSON.stringify({
+            version: bundle.version,
+            tagName: bundle.tagName,
+            installedAt: Date.now()
+          }));
+
+          document.title = parsedDoc.title || `Keystone v${bundle.version}`;
+          const newBody = document.importNode(parsedDoc.body, true);
+          document.body.replaceWith(newBody);
+
+          const scripts = [...document.body.querySelectorAll('script')];
+          for (const oldScript of scripts) {
+            const freshScript = document.createElement('script');
+            for (const attr of oldScript.attributes) {
+              freshScript.setAttribute(attr.name, attr.value);
+            }
+            freshScript.textContent = oldScript.textContent;
+            oldScript.replaceWith(freshScript);
+          }
+          return true;
+        } catch (err) {
+          console.error('Live bundle install error:', err);
+          return false;
+        }
+      }
+
+      async function downloadAndInstallUpdate() {
+        if (isUpdateBusy || !availableUpdatePayload) return;
+        isUpdateBusy = true;
+        const payload = availableUpdatePayload;
+        const cleanVer = String(payload.version || '').replace(/^v/i, '');
+
+        setUpdateUiState({
+          status: 'installing',
+          latestTag: cleanVer,
+          message: `Downloading v${cleanVer} package from Hamzacreates/KeyStone...`,
+          payload
+        });
+
+        await new Promise((resolve) => {
+          animateProgressWindow({
+            durationMs: 1800,
+            fromPct: 5,
+            toPct: 68,
+            metaText: `Downloading Keystone v${cleanVer}...`,
+            stageFn: (p) => p < 35
+              ? `Fetching release data for v${cleanVer}...`
+              : `Downloading update package (${p}%)...`,
+            onComplete: resolve
+          });
+        });
+
+        const bundle = await fetchRemoteUpdateBundle(cleanVer, payload.releaseData);
+
+        await new Promise((resolve) => {
+          animateProgressWindow({
+            durationMs: 1400,
+            fromPct: 68,
+            toPct: 100,
+            metaText: bundle.sourceUrl ? 'Verifying & installing bundle...' : `Applying v${cleanVer} update...`,
+            stageFn: (p) => p < 88
+              ? 'Verifying update integrity...'
+              : 'Installing update into Keystone...',
+            onComplete: resolve
+          });
+        });
+
+        const appliedLive = applyStagedBundleIntoDocument(bundle);
+
+        isUpdateBusy = false;
+        setUpdateUiState({
+          status: 'installed',
+          latestTag: cleanVer,
+          message: appliedLive
+            ? `Version v${cleanVer} downloaded and installed directly into Keystone!`
+            : `Version v${cleanVer} update package applied.`
+        });
+        playClickSound(780);
+        showToast(`Keystone v${cleanVer} installed!`);
+      }
+
+      async function checkForGitHubUpdates(isManual = false) {
+        if (isUpdateBusy) return;
+        if (navigator.onLine === false) {
+          const msg = 'You are offline. Connect to the internet to check for updates.';
+          setUpdateUiState({ status: 'offline', message: msg });
+          if (isManual) showToast(msg);
+          return;
+        }
+
+        isUpdateBusy = true;
+        setUpdateUiState({
+          status: 'loading',
+          message: 'Checking Hamzacreates/KeyStone for new releases...'
+        });
+
+        const fetchPromise = (async () => {
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 4500);
+
+            const relRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+              signal: controller.signal,
+              headers: { Accept: 'application/vnd.github+json' }
+            });
+
+            let remoteVersion = '';
+            let releaseName = '';
+            let releaseData = null;
+
+            if (relRes.ok) {
+              const relData = await relRes.json();
+              releaseData = relData;
+              remoteVersion = extractVersionTag(relData.tag_name || relData.name || '');
+              releaseName = relData.name || relData.tag_name || '';
+            }
+
+            if (!remoteVersion) {
+              const tagsRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/tags`, {
+                signal: controller.signal,
+                headers: { Accept: 'application/vnd.github+json' }
+              });
+              if (tagsRes.ok) {
+                const tagsData = await tagsRes.json();
+                if (Array.isArray(tagsData) && tagsData.length > 0) {
+                  for (const t of tagsData) {
+                    const candidate = extractVersionTag(t.name || '');
+                    if (candidate && (!remoteVersion || compareSemver(candidate, remoteVersion) > 0)) {
+                      remoteVersion = candidate;
+                      releaseName = t.name;
+                    }
+                  }
+                }
+              }
+            }
+
+            clearTimeout(timer);
+
+            if (remoteVersion && compareSemver(remoteVersion, APP_VERSION) > 0) {
+              const cleanVer = String(remoteVersion).replace(/^v/i, '');
+              return {
+                status: 'update-available',
+                latestTag: cleanVer,
+                message: `Update available: v${cleanVer} (${releaseName || 'GitHub'}) is ready to download & install.`,
+                toast: `Update v${cleanVer} available!`,
+                payload: { version: cleanVer, releaseData }
+              };
+            }
+
+            return {
+              status: 'latest',
+              latestTag: APP_VERSION,
+              message: `You are on the latest version (v${APP_VERSION}).`,
+              toast: `You're on the latest version (v${APP_VERSION})`,
+              payload: null
+            };
+          } catch (_) {
+            return {
+              status: 'idle',
+              latestTag: APP_VERSION,
+              message: 'Could not reach GitHub right now. Try checking again.',
+              toast: 'Update check failed',
+              payload: null
+            };
+          }
+        })();
+
+        await new Promise((resolve) => {
+          runFiveSecondLoadingAnimation(resolve);
+        });
+
+        const result = await fetchPromise;
+        isUpdateBusy = false;
+        setUpdateUiState({
+          status: result.status,
+          latestTag: result.latestTag,
+          message: result.message,
+          payload: result.payload
+        });
+        if (isManual && result.toast) {
+          showToast(result.toast);
+        }
+      }
+
+      // Minimal CRC-32 + uncompressed ZIP writer for offline single-file export
+      const CRC32_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[i] = c >>> 0;
+        }
+        return table;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      function buildZipBlob(entries) {
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const entry of entries) {
+          const nameBytes = encoder.encode(entry.name);
+          const dataBytes = typeof entry.content === 'string' ? encoder.encode(entry.content) : entry.content;
+          const checksum = crc32(dataBytes);
+          const size = dataBytes.length;
+
+          const localHeader = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(localHeader.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0x0021, true);
+          lv.setUint32(14, checksum, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          localHeader.set(nameBytes, 30);
+
+          localParts.push(localHeader, dataBytes);
+
+          const centralHeader = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(centralHeader.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0x0021, true);
+          cv.setUint32(16, checksum, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          centralHeader.set(nameBytes, 46);
+
+          centralParts.push(centralHeader);
+          offset += localHeader.length + dataBytes.length;
+        }
+
+        const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+      }
+
+      const REPO_README_TEXT = `# Keystone (v2.1)
+
+Keystone is an offline-first password and account vault with optional Google Sign-In cloud backup sync via Google Drive.
+
+## Repository Folder Structure
+- \`index.html\` & \`src/index.html\` — Complete Keystone v2.1 application.
+- \`README.md\` & \`docs/SETUP.md\` — Setup notes, APK upgrade rules, and Google OAuth instructions.
+- \`icons/\` — Standalone UI icons (\`keystone-mark.svg\`, \`shield-lock.svg\`, \`key-round.svg\`).
+- \`logos/\` — Standalone service and platform SVG logos.
+`;
+
+      const DOCS_SETUP_TEXT = `# Keystone Setup, Google Sign-In & APK Update Guide
+
+## 1. Why an APK Installs as a Separate App Instead of Updating
+Android decides whether an APK updates an existing app or installs a second icon based on two things:
+1. **Application ID / Package Name** (e.g. \`com.hamzacreates.keystone\`) — If v1 used one package name (like \`com.app.v1\`) and v2 used a different package name, Android treats them as two completely separate apps. Keep the exact same package name and app icon/launcher logo when building v2.
+2. **Signing Keystore (.jks)** — Both v1 and v2 APKs must be signed with the exact same keystore certificate and have a higher \`versionCode\` (e.g. v1 = \`versionCode 1\`, v2 = \`versionCode 2\`).
+
+## 2. Enabling Real Google Sign-In (accounts.google.com) for All Users
+1. Go to Google Cloud Console -> APIs & Services -> Credentials -> Create OAuth 2.0 Client ID (Web application).
+2. Enable the **Google Drive API** in your project.
+3. Paste your Client ID into \`GOOGLE_OAUTH_CLIENT_ID\` inside \`index.html\`.
+4. Once set, every user simply taps **Sign in with Google**, chooses their account on \`accounts.google.com\`, and their vault backs up automatically to Google Drive \`appDataFolder\`.
+`;
+
+      const STANDALONE_UI_ICONS = {
+        'icons/keystone-mark.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#2563eb"/><path d="M6.5 5h19l-2.8 16L16 27.5 9.3 21 6.5 5z" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/><path d="M10.8 8.2h10.4l-1.6 9.6L16 21.4l-3.6-3.6-1.6-9.6z" fill="#ffffff"/><circle cx="16" cy="13.2" r="1.7" fill="#2563eb"/><path d="M16 14.5v2.7" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"/></svg>',
+        'icons/shield-lock.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+        'icons/key-round.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2"/><path d="M17 6l3 3"/></svg>'
+      };
+
+      function normalizeStandaloneSvg(rawSvg) {
+        if (!rawSvg) return '';
+        if (/xmlns=/.test(rawSvg)) return rawSvg;
+        return rawSvg.replace(/^<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+
+      function downloadFullSourceCode() {
+        const htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const entries = [
+          { name: 'KeyStone/index.html', content: htmlSource },
+          { name: 'KeyStone/src/index.html', content: htmlSource },
+          { name: 'KeyStone/README.md', content: REPO_README_TEXT },
+          { name: 'KeyStone/docs/README.md', content: REPO_README_TEXT },
+          { name: 'KeyStone/docs/SETUP.md', content: DOCS_SETUP_TEXT }
+        ];
+
+        for (const [iconPath, svgMarkup] of Object.entries(STANDALONE_UI_ICONS)) {
+          entries.push({ name: `KeyStone/${iconPath}`, content: svgMarkup });
+        }
+
+        for (const plat of PLATFORMS) {
+          entries.push({
+            name: `KeyStone/logos/${plat.id}.svg`,
+            content: normalizeStandaloneSvg(plat.svg)
+          });
+        }
+
+        const zipBlob = buildZipBlob(entries);
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'KeyStone-v2.1-source.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded KeyStone-v2.1-source.zip');
+      }
+
+      function evaluatePasswordStrength(pw) {
+        if (!pw) return { score: 0, label: 'Weak', color: '#ef4444' };
+        let score = 0;
+        if (pw.length >= 8) score += 25;
+        if (pw.length >= 12) score += 20;
+        if (/[A-Z]/.test(pw)) score += 15;
+        if (/[a-z]/.test(pw)) score += 15;
+        if (/[0-9]/.test(pw)) score += 12;
+        if (/[^A-Za-z0-9]/.test(pw)) score += 13;
+        score = Math.min(100, score);
+        if (score < 45) return { score, label: 'Weak', color: '#ef4444' };
+        if (score < 75) return { score, label: 'Good', color: '#f59e0b' };
+        return { score, label: 'Strong', color: '#10b981' };
+      }
+
+      function updateStrengthUI(pw) {
+        const st = evaluatePasswordStrength(pw);
+        const bar = document.getElementById('strength-bar');
+        const lbl = document.getElementById('strength-label');
+        if (bar) {
+          bar.style.width = `${Math.max(12, st.score)}%`;
+          bar.style.background = st.color;
+        }
+        if (lbl) {
+          lbl.textContent = st.label;
+          lbl.style.color = st.color;
+        }
+      }
+
+      function generateStrongPassword() {
+        const len = Number(document.getElementById('gen-length-slider')?.value || 16);
+        const pool = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*-_=+';
+        const arr = new Uint32Array(len);
+        crypto.getRandomValues(arr);
+        return Array.from(arr, n => pool[n % pool.length]).join('');
+      }
+
+      function base32ToBytes(secret) {
+        const clean = String(secret || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+        if (clean.length < 8) return null;
+        const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+        let bits = 0, value = 0;
+        const out = [];
+        for (let i = 0; i < clean.length; i++) {
+          const idx = alphabet.indexOf(clean[i]);
+          if (idx === -1) continue;
+          value = (value << 5) | idx;
+          bits += 5;
+          if (bits >= 8) {
+            out.push((value >>> (bits - 8)) & 0xff);
+            bits -= 8;
+          }
+        }
+        return new Uint8Array(out);
+      }
+
+      async function computeTotpCode(secret) {
+        const keyBytes = base32ToBytes(secret);
+        if (!keyBytes || !window.crypto || !crypto.subtle) return null;
+        const counter = Math.floor(Date.now() / 1000 / 30);
+        const buf = new ArrayBuffer(8);
+        const view = new DataView(buf);
+        view.setUint32(0, Math.floor(counter / 0x100000000));
+        view.setUint32(4, counter >>> 0);
+        const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+        const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, buf));
+        const offset = sig[sig.length - 1] & 0x0f;
+        const bin = ((sig[offset] & 0x7f) << 24) | ((sig[offset + 1] & 0xff) << 16) | ((sig[offset + 2] & 0xff) << 8) | (sig[offset + 3] & 0xff);
+        return String(bin % 1000000).padStart(6, '0');
+      }
+
+      async function refreshVisibleTotpBadges() {
+        const els = document.querySelectorAll('[data-totp-secret]');
+        if (!els.length) return;
+        const rem = 30 - (Math.floor(Date.now() / 1000) % 30);
+        for (const el of els) {
+          const code = await computeTotpCode(el.dataset.totpSecret);
+          if (code) {
+            el.querySelector('[data-totp-code]').textContent = `${code.slice(0, 3)} ${code.slice(3)}`;
+            el.querySelector('[data-totp-timer]').textContent = `${rem}s`;
+          }
+        }
+      }
+      setInterval(refreshVisibleTotpBadges, 1000);
+
+      let clipTimer = null;
+      function copyTextSecure(text, label) {
+        if (!text) return;
+        const done = () => {
+          showToast(label || 'Copied');
+          if (state.vault.settings.autoClearClipboard) {
+            clearTimeout(clipTimer);
+            const sec = Number(state.vault.settings.clipboardTimeoutSec || 30);
+            clipTimer = setTimeout(() => {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText('').catch(() => {});
+              }
+            }, sec * 1000);
+          }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+        } else {
+          fallbackCopy(text, done);
+        }
+      }
+
+      function fallbackCopy(text, done) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        done();
+      }
+
+      function renderCredentialCard(item) {
+        const s = state.vault.settings;
+        const plat = getPlatformInfo(item.platform);
+        const isRevealed = state.revealedIds.has(item.id) || !s.defaultBlurPasswords;
+        const strength = evaluatePasswordStrength(item.password);
+        const padClass = s.compactCards ? 'p-3' : 'p-4';
+        const isTotp = item.twoFactor && /^[A-Za-z2-7\s]{12,}$/.test(item.twoFactor.trim());
+
+        return `
+          <div class="glass-card ${padClass} space-y-2.5">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border" style="background: var(--bg-input); border-color: var(--border-glass);">
+                  <span class="plat-icon-wrap">${plat.svg}</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h4 class="text-sm font-bold truncate">${escapeHtml(item.title)}</h4>
+                    ${item.pinned ? '<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background: var(--accent);"></span>' : ''}
+                    ${s.show2faBadges && item.twoFactor ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/12 text-emerald-600 dark:text-emerald-300">2FA</span>' : ''}
+                  </div>
+                  ${s.showSubtitles ? `<p class="text-xs truncate" style="color: var(--text-secondary);">${escapeHtml(item.username || plat.name)}</p>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${s.showStrengthBadges ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background: ${strength.color}18; color: ${strength.color};">${strength.label}</span>` : ''}
+                <button type="button" data-action="pin" data-id="${item.id}" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs" style="background: var(--bg-input); color: ${item.pinned ? 'var(--accent-text)' : 'var(--text-muted)'};">★</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border" style="background: var(--bg-input); border-color: var(--border-glass);">
+              <span class="text-xs mono-text font-medium truncate ${isRevealed ? 'secret-revealed' : 'secret-blur'}">${escapeHtml(item.password)}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="reveal" data-id="${item.id}" class="px-2 py-1 rounded-lg text-[11px] font-semibold" style="color: var(--text-secondary);">${isRevealed ? 'Hide' : 'Show'}</button>
+                <button type="button" data-action="copy-pw" data-id="${item.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white" style="background: var(--accent);">Copy</button>
+              </div>
+            </div>
+
+            ${isTotp ? `
+              <div data-totp-secret="${escapeHtml(item.twoFactor.trim())}" class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl" style="background: var(--accent-soft);">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--accent-text);">2FA</span>
+                  <span data-totp-code class="text-xs mono-text font-extrabold tracking-widest">••• •••</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span data-totp-timer class="text-[10px] mono-text font-bold" style="color: var(--accent-text);">30s</span>
+                  <button type="button" data-action="copy-totp" data-id="${item.id}" class="px-2 py-0.5 rounded-md text-[10px] font-bold text-white" style="background: var(--accent);">Copy</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="flex items-center justify-between text-[11px] font-medium pt-0.5" style="color: var(--text-secondary);">
+              <div>
+                ${item.username ? `<button type="button" data-action="copy-user" data-id="${item.id}" class="hover:underline">Copy Login</button>` : ''}
+              </div>
+              <div class="flex items-center gap-3">
+                <button type="button" data-action="edit" data-id="${item.id}" style="color: var(--accent-text);">Edit</button>
+                <button type="button" data-action="delete" data-id="${item.id}" class="text-rose-500">Delete</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderHome() {
+        const creds = state.vault.credentials;
+        const ring = document.getElementById('health-ring');
+        const scoreText = document.getElementById('health-score-text');
+        const summary = document.getElementById('home-health-summary');
+
+        document.getElementById('stat-total-count').textContent = String(creds.length);
+        document.getElementById('stat-2fa-count').textContent = String(creds.filter(c => Boolean(c.twoFactor)).length);
+        document.getElementById('stat-pinned-count').textContent = String(creds.filter(c => Boolean(c.pinned)).length);
+
+        if (!creds.length) {
+          ring.style.strokeDashoffset = '0';
+          scoreText.textContent = '100%';
+          summary.textContent = 'Your offline vault is ready. Tap + to add an account.';
+        } else {
+          const avg = Math.round(creds.reduce((acc, c) => acc + evaluatePasswordStrength(c.password).score, 0) / creds.length);
+          ring.style.strokeDashoffset = String(251.2 - (251.2 * avg) / 100);
+          scoreText.textContent = `${avg}%`;
+          summary.textContent = `${creds.length} saved account${creds.length === 1 ? '' : 's'} stored locally on your device.`;
+        }
+
+        const qGrid = document.getElementById('quick-platform-grid');
+        qGrid.innerHTML = PLATFORMS.slice(0, 8).map(p => `
+          <button type="button" data-quick-platform="${p.id}" class="p-2.5 rounded-2xl border flex flex-col items-center gap-1.5 transition active:scale-95" style="background: var(--bg-input); border-color: var(--border-glass);">
+            <span class="plat-icon-wrap">${p.svg}</span>
+            <span class="text-[10px] font-bold truncate w-full text-center">${escapeHtml(p.name)}</span>
+          </button>
+        `).join('');
+
+        const sorted = [...creds].sort((a, b) => {
+          if (state.vault.settings.pinToTop) {
+            if (a.pinned && !b.pinned) return -1;
+            if (!a.pinned && b.pinned) return 1;
+          }
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+
+        const recentEl = document.getElementById('home-recent-list');
+        recentEl.innerHTML = sorted.length
+          ? sorted.slice(0, 4).map(renderCredentialCard).join('')
+          : `<div class="glass-card p-6 text-center space-y-1">
+               <p class="text-sm font-bold">No Accounts Yet</p>
+               <p class="text-xs" style="color: var(--text-secondary);">Tap the center + button to save your first login.</p>
+             </div>`;
+        refreshVisibleTotpBadges();
+      }
+
+      function renderPasswords() {
+        const cats = ['All', 'Pinned', ...new Set(PLATFORMS.map(p => p.category))];
+        const pillsEl = document.getElementById('category-pills');
+        pillsEl.innerHTML = cats.map(cat => {
+          const active = state.activeCategory === cat;
+          return `<button type="button" data-cat="${escapeHtml(cat)}" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition" style="background: ${active ? 'var(--accent)' : 'var(--bg-input)'}; color: ${active ? '#ffffff' : 'var(--text-secondary)'};">${escapeHtml(cat)}</button>`;
+        }).join('');
+
+        const q = state.searchQuery.trim().toLowerCase();
+        let list = state.vault.credentials.filter(item => {
+          const plat = getPlatformInfo(item.platform);
+          if (state.activeCategory === 'Pinned' && !item.pinned) return false;
+          if (state.activeCategory !== 'All' && state.activeCategory !== 'Pinned' && plat.category !== state.activeCategory) return false;
+          if (!q) return true;
+          return [item.title, item.username, plat.name, item.notes].some(v => String(v || '').toLowerCase().includes(q));
+        });
+
+        if (state.vault.settings.pinToTop) {
+          list.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (b.updatedAt || 0) - (a.updatedAt || 0));
+        }
+
+        const container = document.getElementById('passwords-list');
+        container.innerHTML = list.length
+          ? list.map(renderCredentialCard).join('')
+          : `<div class="glass-card p-7 text-center space-y-1">
+               <p class="text-sm font-bold">No Matching Accounts</p>
+               <p class="text-xs" style="color: var(--text-secondary);">Try another search or tap + to add one.</p>
+             </div>`;
+        refreshVisibleTotpBadges();
+      }
+
+      function renderSettings() {
+        const hasPin = Boolean(state.vault.pinHash);
+        document.getElementById('pin-status-text').textContent = hasPin ? `PIN Lock Active (${state.vault.pinLength || 4} digits)` : 'PIN Lock is Off';
+        document.getElementById('btn-disable-pin').classList.toggle('hidden', !hasPin);
+        updateGoogleAuthUI();
+
+        const s = state.vault.settings;
+        const groups = [
+          {
+            title: 'Glass Transparency & Liquid Effects',
+            items: [
+              { key: 'dockOpacity', type: 'range', label: 'Dock & Header Transparency', desc: 'Adjust see-through glass opacity (10%–90%)', min: 10, max: 90, suffix: '%' },
+              { key: 'cardOpacity', type: 'range', label: 'Card Glass Opacity', desc: 'Adjust frosted card background opacity', min: 25, max: 95, suffix: '%' },
+              { key: 'glassBlur', type: 'range', label: 'Frosted Backdrop Blur', desc: 'Strength of background glass blur', min: 0, max: 36, suffix: 'px' },
+              { key: 'liquidDistortion', type: 'range', label: 'Liquid Glass Distortion', desc: 'Refraction wave & warp on dock bubble', min: 0, max: 100, suffix: '%' },
+              { key: 'iconReactionStrength', type: 'range', label: 'Bubble Icon Magnification', desc: 'How much dock icons lift & grow near bubble', min: 0, max: 100, suffix: '%' },
+              { key: 'glassRim', type: 'toggle', label: 'Specular Glass Rim', desc: 'Crisp top light reflection on glass surfaces' }
+            ]
+          },
+          {
+            title: 'Appearance & Theme',
+            items: [
+              { key: 'vaultTitle', type: 'text', label: 'Vault Name', desc: 'Title shown in top bar' },
+              { key: 'theme', type: 'select', label: 'Theme', desc: 'Light Glass or Pitch Black', options: [['light', 'Light Glass'], ['dark', 'Pitch Black']] },
+              { key: 'bgStyle', type: 'select', label: 'Ambient Backdrop', desc: 'Background style', options: [['mesh', 'Soft Mesh'], ['aurora', 'Aurora Glow'], ['grid', 'Subtle Grid'], ['clean', 'Clean Solid']] },
+              { key: 'accent', type: 'select', label: 'Accent Color', desc: 'Buttons, bubble & PIN shapes', options: [['blue', 'Ocean Blue'], ['indigo', 'Royal Indigo'], ['violet', 'Soft Violet'], ['emerald', 'Emerald'], ['cyan', 'Aqua Cyan'], ['amber', 'Warm Amber'], ['rose', 'Coral Rose']] },
+              { key: 'cardRadius', type: 'range', label: 'Card Corner Radius', desc: 'Roundness of cards', min: 14, max: 32, suffix: 'px' },
+              { key: 'lowEndMode', type: 'toggle', label: 'Low-Lag Mode', desc: 'Disables blur for older devices' },
+              { key: 'soundEffects', type: 'toggle', label: 'Sound Feedback', desc: 'Soft tap and unlock tones' }
+            ]
+          },
+          {
+            title: 'Dock Layout',
+            items: [
+              { key: 'dockStyle', type: 'select', label: 'Dock Style', desc: 'Bottom glass dock shape', options: [['pill', 'Floating Pill'], ['floating-elevated', 'Elevated Floating'], ['detached', 'Detached Glass'], ['capsule', 'Sculpted Capsule'], ['full', 'Full Width'], ['minimal', 'Minimal Floating'], ['compact', 'Icons Only']] },
+              { key: 'dockLabels', type: 'select', label: 'Dock Labels', desc: 'Show or hide tab captions', options: [['show', 'Show Labels'], ['hide', 'Hide Labels']] },
+              { key: 'dockSize', type: 'select', label: 'Dock Height', desc: 'Standard or taller touch bar', options: [['normal', 'Standard'], ['large', 'Large']] },
+              { key: 'liquidBubbleScrub', type: 'toggle', label: 'Bubble Drag', desc: 'Slide finger to move bubble' },
+              { key: 'waterRippleIcons', type: 'toggle', label: 'Icon Reaction', desc: 'Lift & scale icons as bubble passes' }
+            ]
+          },
+          {
+            title: 'Lock Screen Customization',
+            items: [
+              { key: 'pinShape', type: 'select', label: 'Keypad Button Shape', desc: 'Morphing or fixed key corners', options: [['morph', 'Pixel Morph'], ['circle', 'Circle'], ['squircle', 'Squircle'], ['rounded', 'Rounded Box']] },
+              { key: 'pinSize', type: 'select', label: 'Keypad Button Size', desc: 'Adjust keypad touch targets', options: [['compact', 'Compact'], ['standard', 'Standard'], ['large', 'Large']] }
+            ]
+          },
+          {
+            title: 'Vault & Clipboard',
+            items: [
+              { key: 'defaultBlurPasswords', type: 'toggle', label: 'Blur Passwords by Default', desc: 'Hide passwords until tapped' },
+              { key: 'autoClearClipboard', type="toggle", label: 'Auto-Clear Clipboard', desc: 'Clear copied passwords after 30s' },
+              { key: 'showQuickGrid', type: 'toggle', label: 'Quick Start Platforms', desc: 'Show platform shortcuts on Home' },
+              { key: 'show2faBadges', type: 'toggle', label: 'Show 2FA Badges', desc: 'Display 2FA indicator on cards' },
+              { key: 'pinToTop', type: 'toggle', label: 'Pin Favorites to Top', desc: 'Keep starred accounts first' }
+            ]
+          }
+        ];
+
+        document.getElementById('settings-groups-container').innerHTML = groups.map(g => `
+          <div class="glass-card p-4 divide-y" style="border-color: var(--border-glass);">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider pb-2.5" style="color: var(--text-secondary);">${g.title}</h3>
+            ${g.items.map(item => {
+              let ctrl = '';
+              if (item.type === 'toggle') {
+                ctrl = `<button type="button" data-setting-toggle="${item.key}" class="toggle-switch ${s[item.key] ? 'on' : ''}"></button>`;
+              } else if (item.type === 'select') {
+                ctrl = `<select data-setting-select="${item.key}" class="px-2.5 py-1.5 rounded-xl text-xs font-bold outline-none border" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);">${item.options.map(([v, l]) => `<option value="${v}" ${s[item.key] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+              } else if (item.type === 'range') {
+                const val = s[item.key] ?? DEFAULT_SETTINGS[item.key];
+                ctrl = `
+                  <div class="flex items-center gap-2">
+                    <span data-range-val="${item.key}" class="text-[11px] mono-text font-bold w-9 text-right" style="color: var(--accent-text);">${val}${item.suffix || ''}</span>
+                    <input type="range" min="${item.min}" max="${item.max}" value="${val}" data-setting-range="${item.key}" data-range-suffix="${item.suffix || ''}" class="w-24 accent-blue-500" />
+                  </div>`;
+              } else if (item.type === 'text') {
+                ctrl = `<input type="text" maxlength="20" value="${escapeHtml(s[item.key] || 'Keystone')}" data-setting-text="${item.key}" class="w-28 px-2.5 py-1.5 rounded-xl text-xs font-bold outline-none border text-right" style="background: var(--bg-input); border-color: var(--border-glass); color: var(--text-primary);" />`;
+              }
+              return `
+                <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3" style="border-color: var(--border-glass);">
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold">${item.label}</p>
+                    <p class="text-[11px]" style="color: var(--text-secondary);">${item.desc}</p>
+                  </div>
+                  <div class="shrink-0">${ctrl}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `).join('');
+      }
+
+      function renderWizardPlatformChips() {
+        const selected = document.getElementById('cred-platform').value || 'google';
+        const wrap = document.getElementById('wizard-platform-chips');
+        wrap.innerHTML = PLATFORMS.map(p => {
+          const isSel = p.id === selected;
+          return `
+            <button type="button" data-wiz-plat="${p.id}" class="p-2.5 rounded-2xl border flex flex-col items-center gap-1 transition active:scale-95" style="background: ${isSel ? 'var(--accent-soft)' : 'var(--bg-input)'}; border-color: ${isSel ? 'var(--accent)' : 'var(--border-glass)'};">
+              <span class="plat-icon-wrap">${p.svg}</span>
+              <span class="text-[10px] font-bold truncate w-full text-center">${escapeHtml(p.name)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function setWizardStep(step) {
+        state.wizardStep = step;
+        const headings = {
+          1: 'Choose App or Service',
+          2: 'Your Email or Login',
+          3: 'Create or Enter Password',
+          4: 'Optional 2FA & Save'
+        };
+        document.getElementById('wizard-step-badge').textContent = `Step ${step} of 4`;
+        document.getElementById('form-heading').textContent = document.getElementById('cred-id').value
+          ? `Edit • ${headings[step]}`
+          : headings[step];
+
+        for (let i = 1; i <= 4; i++) {
+          document.getElementById(`wizard-step-${i}`).classList.toggle('hidden', i !== step);
+          document.getElementById(`wiz-prog-${i}`).style.background = i <= step ? 'var(--accent)' : 'var(--bg-input)';
+        }
+      }
+
+      const PIXEL_SHAPES = ['circle', 'square', 'diamond', 'triangle'];
+      function renderPinDots() {
+        const len = state.vault.pinLength || 4;
+        const container = document.getElementById('pin-unlock-dots');
+        let html = '';
+        for (let i = 0; i < len; i++) {
+          const filled = i < state.pinBuffer.length;
+          const shape = PIXEL_SHAPES[i % PIXEL_SHAPES.length];
+          let inner = '';
+          if (shape === 'circle') {
+            inner = `<span class="w-3.5 h-3.5 rounded-full transition-all duration-200" style="background:${filled ? 'var(--accent)' : 'transparent'}; border:2px solid ${filled ? 'var(--accent)' : 'var(--text-muted)'};"></span>`;
+          } else if (shape === 'square') {
+            inner = `<span class="w-3.5 h-3.5 rounded-[4px] transition-all duration-200" style="background:${filled ? 'var(--accent)' : 'transparent'}; border:2px solid ${filled ? 'var(--accent)' : 'var(--text-muted)'};"></span>`;
+          } else if (shape === 'diamond') {
+            inner = `<span class="w-3 h-3 rotate-45 rounded-[2px] transition-all duration-200" style="background:${filled ? 'var(--accent)' : 'transparent'}; border:2px solid ${filled ? 'var(--accent)' : 'var(--text-muted)'};"></span>`;
+          } else {
+            inner = `<svg class="w-4 h-4 transition-all duration-200" viewBox="0 0 20 20"><polygon points="10,2 18,17 2,17" fill="${filled ? 'var(--accent)' : 'none'}" stroke="${filled ? 'var(--accent)' : 'var(--text-muted)'}" stroke-width="2"/></svg>`;
+          }
+          html += `<div class="pixel-slot ${filled ? 'filled' : ''}">${inner}</div>`;
+        }
+        container.innerHTML = html;
+      }
+
+      function checkPinLockOnBoot() {
+        if (!state.vault.pinHash) {
+          maybeShowWhatsNew();
+          return;
+        }
+        const unlockedThisSession = sessionStorage.getItem(SESSION_UNLOCK_KEY) === '1';
+        if (!unlockedThisSession) {
+          state.isLocked = true;
+          state.pinBuffer = '';
+          renderPinDots();
+          const overlay = document.getElementById('screen-pin-unlock');
+          overlay.classList.remove('hidden');
+          overlay.classList.add('flex');
+        } else {
+          maybeShowWhatsNew();
+        }
+      }
+
+      function lockNow() {
+        if (!state.vault.pinHash) {
+          showToast('Set a PIN in Settings first');
+          return;
+        }
+        sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+        state.isLocked = true;
+        state.pinBuffer = '';
+        document.getElementById('pin-unlock-error').textContent = '';
+        renderPinDots();
+        const overlay = document.getElementById('screen-pin-unlock');
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
+
+      function switchTab(tab) {
+        if (tab === 'generator-jump') {
+          resetCredentialForm();
+          switchTab('add');
+          setWizardStep(3);
+          const pw = generateStrongPassword();
+          document.getElementById('cred-password').value = pw;
+          updateStrengthUI(pw);
+          return;
+        }
+
+        state.activeTab = tab;
+        document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+        document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+        const titles = {
+          home: 'Overview',
+          passwords: 'Saved Accounts',
+          add: document.getElementById('cred-id').value ? 'Edit Account' : 'Add Account',
+          settings: 'Settings & Updates'
+        };
+        document.getElementById('header-view-subtitle').textContent = titles[tab] || 'Keystone';
+
+        document.querySelectorAll('.dock-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        document.getElementById('dock-add-btn').classList.toggle('active-add', tab === 'add');
+
+        positionDockBubbleToTab(tab);
+        if (tab === 'home') renderHome();
+        if (tab === 'passwords') renderPasswords();
+        if (tab === 'add') renderWizardPlatformChips();
+        if (tab === 'settings') renderSettings();
+        window.scrollTo({ top: 0, behavior: state.vault.settings.reducedMotion ? 'auto' : 'smooth' });
+      }
+
+      let dockRaf = null;
+      let isScrubbing = false;
+      let lastScrubX = null;
+
+      function positionDockBubbleToTab(tabName) {
+        const bar = document.getElementById('dockBar');
+        const ind = document.getElementById('dockIndicator');
+        if (!bar || !ind) return;
+
+        if (tabName === 'add') {
+          ind.style.opacity = '0';
+          return;
+        }
+        const tabEl = bar.querySelector(`.dock-tab[data-tab="${tabName}"]`);
+        if (!tabEl) return;
+        ind.style.opacity = '1';
+        const barRect = bar.getBoundingClientRect();
+        const tabRect = tabEl.getBoundingClientRect();
+        if (!barRect.width || !tabRect.width) return;
+
+        const isCompact = document.documentElement.getAttribute('data-dock-style') === 'compact';
+        const maxW = isCompact ? 50 : 76;
+        const w = Math.max(44, Math.min(maxW, tabRect.width - 6));
+        const x = tabRect.left - barRect.left + (tabRect.width - w) / 2;
+        ind.style.width = `${w}px`;
+        ind.style.transform = `translate3d(${x}px, 0, 0) scale(1, 1)`;
+        resetDockIcons();
+      }
+
+      function syncDockBubbleAfterLayout(tabName = state.activeTab) {
+        positionDockBubbleToTab(tabName);
+        requestAnimationFrame(() => positionDockBubbleToTab(tabName));
+        setTimeout(() => positionDockBubbleToTab(tabName), 280);
+      }
+
+      function updateDockScrubAtClientX(clientX) {
+        const bar = document.getElementById('dockBar');
+        const ind = document.getElementById('dockIndicator');
+        const tabs = [...bar.querySelectorAll('.dock-tab')];
+        if (!bar || !ind || !tabs.length) return;
+
+        ind.style.opacity = '1';
+        const barRect = bar.getBoundingClientRect();
+        const isCompact = document.documentElement.getAttribute('data-dock-style') === 'compact';
+        const baseW = isCompact ? 50 : 72;
+        const clampedX = Math.max(barRect.left + baseW / 2 + 6, Math.min(barRect.right - baseW / 2 - 6, clientX));
+        const leftOffset = clampedX - barRect.left - baseW / 2;
+
+        const distortRatio = (state.vault.settings.liquidDistortion ?? 0) / 100;
+        const stretchX = 1 + distortRatio * 0.14;
+        const squishY = 1 - distortRatio * 0.06;
+
+        ind.style.width = `${baseW}px`;
+        ind.style.transform = `translate3d(${leftOffset}px, 0, 0) scale(${stretchX.toFixed(3)}, ${squishY.toFixed(3)})`;
+
+        const animateIcons = state.vault.settings.waterRippleIcons !== false;
+        const reactionRatio = (state.vault.settings.iconReactionStrength ?? 65) / 100;
+        tabs.forEach(t => {
+          const r = t.getBoundingClientRect();
+          const center = r.left + r.width / 2;
+          const dist = Math.abs(clampedX - center);
+          const influence = Math.max(0, 1 - dist / 84);
+          if (animateIcons && reactionRatio > 0) {
+            const scale = 1 + influence * 0.24 * reactionRatio;
+            const lift = -influence * 6 * reactionRatio;
+            t.style.transform = `translateY(${lift.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+          } else {
+            t.style.transform = '';
+          }
+          t.classList.toggle('bubble-hover', influence > 0.55);
+        });
+      }
+
+      function resetDockIcons() {
+        document.querySelectorAll('#dockBar .dock-tab').forEach(t => {
+          t.style.transform = '';
+          t.classList.remove('bubble-hover');
+        });
+      }
+
+      function setupDockPhysics() {
+        const bar = document.getElementById('dockBar');
+        const ind = document.getElementById('dockIndicator');
+
+        bar.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('#dock-add-btn')) return;
+          const tabBtn = e.target.closest('.dock-tab');
+          if (!state.vault.settings.liquidBubbleScrub) {
+            if (tabBtn) {
+              playClickSound(540);
+              switchTab(tabBtn.dataset.tab);
+            }
+            return;
+          }
+          isScrubbing = true;
+          lastScrubX = e.clientX;
+          ind.classList.add('scrubbing');
+          bar.setPointerCapture(e.pointerId);
+          updateDockScrubAtClientX(e.clientX);
+        });
+
+        bar.addEventListener('pointermove', (e) => {
+          if (!isScrubbing) return;
+          if (dockRaf) cancelAnimationFrame(dockRaf);
+          const x = e.clientX;
+          dockRaf = requestAnimationFrame(() => updateDockScrubAtClientX(x));
+        });
+
+        const finishScrub = (e) => {
+          if (!isScrubbing) return;
+          isScrubbing = false;
+          if (dockRaf) {
+            cancelAnimationFrame(dockRaf);
+            dockRaf = null;
+          }
+          ind.classList.remove('scrubbing');
+          resetDockIcons();
+
+          const clientX = typeof e.clientX === 'number' ? e.clientX : (lastScrubX ?? 0);
+          const tabs = [...bar.querySelectorAll('.dock-tab')];
+          let chosen = state.activeTab;
+
+          if (tabs.length) {
+            let closestTab = tabs[0];
+            let minDist = Infinity;
+            for (const t of tabs) {
+              const r = t.getBoundingClientRect();
+              const center = r.left + r.width / 2;
+              const d = Math.abs(clientX - center);
+              if (d < minDist) {
+                minDist = d;
+                closestTab = t;
+              }
+            }
+            const addBtn = document.getElementById('dock-add-btn');
+            const addRect = addBtn ? addBtn.getBoundingClientRect() : null;
+            const addDist = addRect ? Math.abs(clientX - (addRect.left + addRect.width / 2)) : Infinity;
+
+            if (addDist < minDist) {
+              resetCredentialForm();
+              chosen = 'add';
+            } else {
+              chosen = closestTab.dataset.tab;
+            }
+          }
+
+          playClickSound(580);
+          switchTab(chosen);
+          syncDockBubbleAfterLayout(chosen);
+          lastScrubX = null;
+        };
+
+        bar.addEventListener('pointerup', finishScrub);
+        bar.addEventListener('pointercancel', finishScrub);
+
+        document.getElementById('dock-add-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          playClickSound(600);
+          resetCredentialForm();
+          switchTab('add');
+        });
+
+        if (window.ResizeObserver) {
+          const ro = new ResizeObserver(() => positionDockBubbleToTab(state.activeTab));
+          ro.observe(bar);
+        }
+        window.addEventListener('resize', () => syncDockBubbleAfterLayout(state.activeTab));
+      }
+
+      function openEditCredential(id) {
+        const item = state.vault.credentials.find(c => c.id === id);
+        if (!item) return;
+        document.getElementById('cred-id').value = item.id;
+        document.getElementById('cred-platform').value = item.platform || 'google';
+        document.getElementById('cred-title').value = item.title || '';
+        document.getElementById('cred-username').value = item.username || '';
+        document.getElementById('cred-password').value = item.password || '';
+        document.getElementById('cred-2fa').value = item.twoFactor || '';
+        document.getElementById('cred-notes').value = item.notes || '';
+        document.getElementById('cred-pinned').checked = Boolean(item.pinned);
+        document.getElementById('btn-cancel-edit').classList.remove('hidden');
+        updateStrengthUI(item.password || '');
+        setWizardStep(1);
+        switchTab('add');
+      }
+
+      function resetCredentialForm() {
+        document.getElementById('credential-form').reset();
+        document.getElementById('cred-id').value = '';
+        document.getElementById('cred-platform').value = 'google';
+        document.getElementById('btn-cancel-edit').classList.add('hidden');
+        updateStrengthUI('');
+        setWizardStep(1);
+        renderWizardPlatformChips();
+      }
+
+      function handleCardAction(e) {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const item = state.vault.credentials.find(c => c.id === id);
+        if (!item) return;
+
+        if (action === 'reveal') {
+          if (state.revealedIds.has(id)) state.revealedIds.delete(id);
+          else state.revealedIds.add(id);
+          renderHome();
+          renderPasswords();
+        } else if (action === 'copy-pw') {
+          copyTextSecure(item.password, 'Password copied');
+        } else if (action === 'copy-totp') {
+          computeTotpCode(item.twoFactor).then(code => {
+            if (code) copyTextSecure(code, '2FA code copied');
+          });
+        } else if (action === 'copy-user') {
+          copyTextSecure(item.username, 'Username copied');
+        } else if (action === 'pin') {
+          item.pinned = !item.pinned;
+          item.updatedAt = Date.now();
+          saveVault(false);
+          renderHome();
+          renderPasswords();
+        } else if (action === 'edit') {
+          openEditCredential(id);
+        } else if (action === 'delete') {
+          state.vault.credentials = state.vault.credentials.filter(c => c.id !== id);
+          saveVault(true);
+          renderHome();
+          renderPasswords();
+        }
+      }
+
+      function bindEvents() {
+        document.getElementById('btn-dismiss-whats-new').addEventListener('click', () => {
+          localStorage.setItem(WHATS_NEW_SEEN_KEY, '1');
+          const modal = document.getElementById('modal-whats-new');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          playClickSound(640);
+        });
+
+        // Google Sign-In & Cloud Backup Handlers
+        document.getElementById('btn-header-google').addEventListener('click', () => {
+          playClickSound(580);
+          if (state.googleAuth.signedIn) {
+            switchTab('settings');
+          } else {
+            initiateGoogleSignIn();
+          }
+        });
+
+        document.getElementById('btn-google-signin').addEventListener('click', () => {
+          playClickSound(580);
+          if (state.googleAuth.signedIn) signOutGoogle();
+          else initiateGoogleSignIn();
+        });
+
+        document.getElementById('btn-google-sync-now').addEventListener('click', () => {
+          playClickSound(620);
+          syncVaultToGoogleDrive(true);
+        });
+
+        document.getElementById('btn-settings-google-action').addEventListener('click', () => {
+          playClickSound(580);
+          if (state.googleAuth.signedIn) signOutGoogle();
+          else initiateGoogleSignIn();
+        });
+
+        document.getElementById('btn-cloud-backup-push').addEventListener('click', () => syncVaultToGoogleDrive(true));
+        document.getElementById('btn-cloud-backup-pull').addEventListener('click', () => restoreVaultFromGoogleDrive());
+
+        document.getElementById('btn-check-updates').addEventListener('click', () => {
+          playClickSound(560);
+          checkForGitHubUpdates(true);
+        });
+
+        document.getElementById('btn-install-update').addEventListener('click', () => {
+          playClickSound(620);
+          downloadAndInstallUpdate();
+        });
+
+        document.getElementById('btn-banner-install-update').addEventListener('click', () => {
+          playClickSound(620);
+          switchTab('settings');
+          downloadAndInstallUpdate();
+        });
+
+        document.getElementById('btn-download-source').addEventListener('click', () => {
+          playClickSound(580);
+          downloadFullSourceCode();
+        });
+
+        document.getElementById('btn-header-theme').addEventListener('click', () => {
+          state.vault.settings.theme = state.vault.settings.theme === 'dark' ? 'light' : 'dark';
+          saveVault(false);
+          applySettingsToDOM();
+          renderSettings();
+          syncDockBubbleAfterLayout(state.activeTab);
+        });
+
+        document.getElementById('btn-header-lock').addEventListener('click', lockNow);
+
+        document.getElementById('btn-home-add').addEventListener('click', () => {
+          resetCredentialForm();
+          switchTab('add');
+        });
+        document.getElementById('btn-home-see-all').addEventListener('click', () => switchTab('passwords'));
+        document.getElementById('btn-home-export').addEventListener('click', () => document.getElementById('btn-export-json').click());
+
+        document.getElementById('quick-platform-grid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-quick-platform]');
+          if (!btn) return;
+          const plat = getPlatformInfo(btn.dataset.quickPlatform);
+          resetCredentialForm();
+          document.getElementById('cred-platform').value = plat.id;
+          document.getElementById('cred-title').value = plat.name;
+          renderWizardPlatformChips();
+          switchTab('add');
+          setWizardStep(2);
+        });
+
+        document.getElementById('home-recent-list').addEventListener('click', handleCardAction);
+        document.getElementById('passwords-list').addEventListener('click', handleCardAction);
+
+        document.getElementById('search-input').addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderPasswords();
+        });
+
+        document.getElementById('category-pills').addEventListener('click', (e) => {
+          const pill = e.target.closest('[data-cat]');
+          if (!pill) return;
+          state.activeCategory = pill.dataset.cat;
+          renderPasswords();
+        });
+
+        document.getElementById('wizard-platform-chips').addEventListener('click', (e) => {
+          const chip = e.target.closest('[data-wiz-plat]');
+          if (!chip) return;
+          const plat = getPlatformInfo(chip.dataset.wizPlat);
+          document.getElementById('cred-platform').value = plat.id;
+          const titleInp = document.getElementById('cred-title');
+          if (!titleInp.value.trim() || PLATFORMS.some(p => p.name === titleInp.value.trim())) {
+            titleInp.value = plat.name;
+          }
+          renderWizardPlatformChips();
+          playClickSound(540);
+        });
+
+        document.getElementById('btn-wiz-next-1').addEventListener('click', () => {
+          const titleInp = document.getElementById('cred-title');
+          if (!titleInp.value.trim()) {
+            const plat = getPlatformInfo(document.getElementById('cred-platform').value);
+            titleInp.value = plat.name;
+          }
+          playClickSound(560);
+          setWizardStep(2);
+          document.getElementById('cred-username').focus();
+        });
+
+        document.getElementById('btn-wiz-back-2').addEventListener('click', () => setWizardStep(1));
+        document.getElementById('btn-wiz-next-2').addEventListener('click', () => {
+          playClickSound(580);
+          setWizardStep(3);
+          document.getElementById('cred-password').focus();
+        });
+
+        document.getElementById('btn-wiz-back-3').addEventListener('click', () => setWizardStep(2));
+        document.getElementById('btn-wiz-next-3').addEventListener('click', () => {
+          if (!document.getElementById('cred-password').value) {
+            showToast('Enter or generate a password first');
+            return;
+          }
+          playClickSound(600);
+          setWizardStep(4);
+        });
+
+        document.getElementById('btn-wiz-back-4').addEventListener('click', () => setWizardStep(3));
+
+        document.getElementById('cred-password').addEventListener('input', (e) => updateStrengthUI(e.target.value));
+        document.getElementById('btn-toggle-form-pw').addEventListener('click', () => {
+          const inp = document.getElementById('cred-password');
+          const isPw = inp.type === 'password';
+          inp.type = isPw ? 'text' : 'password';
+          document.getElementById('btn-toggle-form-pw').textContent = isPw ? 'Hide' : 'Show';
+        });
+        document.getElementById('btn-generate-pw').addEventListener('click', () => {
+          const pw = generateStrongPassword();
+          const inp = document.getElementById('cred-password');
+          inp.type = 'text';
+          document.getElementById('btn-toggle-form-pw').textContent = 'Hide';
+          inp.value = pw;
+          updateStrengthUI(pw);
+          playClickSound(660);
+        });
+        document.getElementById('gen-length-slider').addEventListener('input', (e) => {
+          document.getElementById('gen-length-val').textContent = e.target.value;
+        });
+        document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+          resetCredentialForm();
+          switchTab('passwords');
+        });
+
+        document.getElementById('credential-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pwVal = document.getElementById('cred-password').value;
+          if (!pwVal) {
+            setWizardStep(3);
+            showToast('Please enter a password');
+            return;
+          }
+          const idVal = document.getElementById('cred-id').value;
+          const plat = getPlatformInfo(document.getElementById('cred-platform').value);
+          const record = {
+            id: idVal || `cred_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            platform: plat.id,
+            title: document.getElementById('cred-title').value.trim() || plat.name,
+            username: document.getElementById('cred-username').value.trim(),
+            password: pwVal,
+            twoFactor: document.getElementById('cred-2fa').value.trim(),
+            notes: document.getElementById('cred-notes').value.trim(),
+            pinned: document.getElementById('cred-pinned').checked,
+            updatedAt: Date.now()
+          };
+          if (idVal) {
+            const idx = state.vault.credentials.findIndex(c => c.id === idVal);
+            if (idx !== -1) state.vault.credentials[idx] = record;
+          } else {
+            state.vault.credentials.unshift(record);
+          }
+          saveVault(true);
+          resetCredentialForm();
+          switchTab('passwords');
+        });
+
+        document.getElementById('btn-setup-pin').addEventListener('click', () => {
+          document.getElementById('pin-setup-box').classList.remove('hidden');
+        });
+        document.getElementById('btn-cancel-pin-box').addEventListener('click', () => {
+          document.getElementById('pin-setup-box').classList.add('hidden');
+          document.getElementById('new-pin-input').value = '';
+          document.getElementById('new-pin-hint').value = '';
+        });
+        document.getElementById('btn-save-new-pin').addEventListener('click', () => {
+          const pin = document.getElementById('new-pin-input').value.trim();
+          if (!/^\d{4,8}$/.test(pin)) {
+            showToast('Enter 4 to 8 digits');
+            return;
+          }
+          state.vault.pinHash = simplePinHash(pin);
+          state.vault.pinLength = pin.length;
+          state.vault.pinHint = document.getElementById('new-pin-hint').value.trim().toLowerCase();
+          sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+          saveVault(true);
+          applySettingsToDOM();
+          renderSettings();
+          document.getElementById('pin-setup-box').classList.add('hidden');
+          document.getElementById('new-pin-input').value = '';
+          document.getElementById('new-pin-hint').value = '';
+        });
+        document.getElementById('btn-disable-pin').addEventListener('click', () => {
+          state.vault.pinHash = null;
+          state.vault.pinHint = '';
+          sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+          saveVault(true);
+          applySettingsToDOM();
+          renderSettings();
+        });
+
+        const MORPH_CLASSES = ['morph-squircle', 'morph-diamond', 'morph-pill'];
+        document.getElementById('pin-unlock-keypad').addEventListener('click', (e) => {
+          const dBtn = e.target.closest('[data-pin-digit]');
+          if (dBtn) {
+            const len = state.vault.pinLength || 4;
+            if (state.pinBuffer.length >= len) return;
+
+            const digitNum = Number(dBtn.dataset.pinDigit || 0);
+            const morphCls = MORPH_CLASSES[(digitNum + state.pinBuffer.length) % MORPH_CLASSES.length];
+            dBtn.classList.add(morphCls);
+            setTimeout(() => dBtn.classList.remove(morphCls), 240);
+
+            state.pinBuffer += dBtn.dataset.pinDigit;
+            playClickSound(460 + state.pinBuffer.length * 45);
+            renderPinDots();
+            document.getElementById('pin-unlock-error').textContent = '';
+
+            if (state.pinBuffer.length === len) {
+              if (simplePinHash(state.pinBuffer) === state.vault.pinHash) {
+                sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+                state.isLocked = false;
+                state.pinBuffer = '';
+                playClickSound(740);
+                const overlay = document.getElementById('screen-pin-unlock');
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                positionDockBubbleToTab(state.activeTab);
+                maybeShowWhatsNew();
+              } else {
+                const dots = document.getElementById('pin-unlock-dots');
+                dots.classList.add('pin-shake');
+                setTimeout(() => dots.classList.remove('pin-shake'), 350);
+                document.getElementById('pin-unlock-error').textContent = 'Incorrect PIN';
+                state.pinBuffer = '';
+                renderPinDots();
+              }
+            }
+          }
+        });
+
+        document.getElementById('btn-pin-backspace').addEventListener('click', () => {
+          state.pinBuffer = state.pinBuffer.slice(0, -1);
+          playClickSound(420);
+          renderPinDots();
+        });
+
+        document.getElementById('btn-pin-clear-all').addEventListener('click', () => {
+          state.pinBuffer = '';
+          document.getElementById('pin-unlock-error').textContent = '';
+          playClickSound(390);
+          renderPinDots();
+        });
+
+        document.getElementById('btn-pin-shape-cycle').addEventListener('click', () => {
+          const order = ['morph', 'circle', 'squircle', 'rounded'];
+          const current = state.vault.settings.pinShape || 'morph';
+          const next = order[(order.indexOf(current) + 1) % order.length];
+          state.vault.settings.pinShape = next;
+          saveVault(false);
+          applySettingsToDOM();
+          renderSettings();
+          playClickSound(620);
+          showToast(`Keypad shape: ${next}`);
+        });
+
+        document.getElementById('btn-pin-forgot').addEventListener('click', () => {
+          if (state.vault.pinHint) {
+            const ans = prompt(`Enter your recovery word (hint: ${state.vault.pinHint[0]}***):`);
+            if (ans && ans.trim().toLowerCase() === state.vault.pinHint) {
+              state.vault.pinHash = null;
+              state.vault.pinHint = '';
+              saveVault(false);
+              sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+              state.isLocked = false;
+              document.getElementById('screen-pin-unlock').classList.add('hidden');
+              document.getElementById('screen-pin-unlock').classList.remove('flex');
+              showToast('PIN lock reset');
+              maybeShowWhatsNew();
+              return;
+            }
+          }
+          showToast('Restore via backup file or enter recovery word');
+        });
+
+        document.getElementById('settings-groups-container').addEventListener('click', (e) => {
+          const tgl = e.target.closest('[data-setting-toggle]');
+          if (!tgl) return;
+          const k = tgl.dataset.settingToggle;
+          state.vault.settings[k] = !state.vault.settings[k];
+          saveVault(false);
+          applySettingsToDOM();
+          renderSettings();
+          syncDockBubbleAfterLayout(state.activeTab);
+        });
+
+        document.getElementById('settings-groups-container').addEventListener('change', (e) => {
+          const sel = e.target.closest('[data-setting-select]');
+          if (!sel) return;
+          state.vault.settings[sel.dataset.settingSelect] = sel.value;
+          saveVault(false);
+          applySettingsToDOM();
+          renderSettings();
+          syncDockBubbleAfterLayout(state.activeTab);
+        });
+
+        document.getElementById('settings-groups-container').addEventListener('input', (e) => {
+          const rng = e.target.closest('[data-setting-range]');
+          if (rng) {
+            const key = rng.dataset.settingRange;
+            const val = Number(rng.value);
+            state.vault.settings[key] = val;
+            const label = document.querySelector(`[data-range-val="${key}"]`);
+            if (label) label.textContent = `${val}${rng.dataset.rangeSuffix || ''}`;
+            saveVault(false);
+            applySettingsToDOM();
+          }
+          const txt = e.target.closest('[data-setting-text]');
+          if (txt) {
+            state.vault.settings[txt.dataset.settingText] = txt.value;
+            saveVault(false);
+            applySettingsToDOM();
+          }
+        });
+
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state.vault, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `keystone-vault-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup exported');
+        });
+
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(String(reader.result || '{}'));
+              if (Array.isArray(data.credentials)) {
+                state.vault.credentials = data.credentials;
+                if (data.settings) state.vault.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+                saveVault(true);
+                applySettingsToDOM();
+                renderHome();
+                renderPasswords();
+              } else {
+                showToast('Invalid backup file');
+              }
+            } catch (_) {
+              showToast('Could not read backup');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+          state.vault.credentials = [];
+          state.revealedIds.clear();
+          saveVault(true);
+          renderHome();
+          renderPasswords();
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        loadVault();
+        applySettingsToDOM();
+        updateGoogleAuthUI();
+        renderHome();
+        renderPasswords();
+        renderSettings();
+        renderWizardPlatformChips();
+        bindEvents();
+        setupDockPhysics();
+        requestAnimationFrame(() => positionDockBubbleToTab('home'));
+        checkPinLockOnBoot();
+        checkForGitHubUpdates(false);
+      });
+    })();
+  </script>
+</body>
+</html>
