@@ -620,6 +620,21 @@
 </head>
 <body>
   <div id="fatal-error-banner" role="alert"></div>
+  <div id="oauth-recovery-overlay" class="fixed inset-0 z-[115] hidden flex-col items-center justify-center px-6 text-center" style="background: var(--md-bg);">
+    <div class="w-full max-w-sm m3-card p-6 space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+        <span class="m3-spinner" aria-hidden="true"></span>
+      </div>
+      <div class="space-y-1">
+        <h3 class="text-base font-extrabold">Google Sign-In Paused</h3>
+        <p id="oauth-recovery-msg" class="text-xs leading-relaxed" style="color: var(--md-on-surface-variant);">Android WebView blocks Google 2FA/YouTube account screens inside the app. Open Sign-In in Chrome or cancel to return.</p>
+      </div>
+      <div class="space-y-2">
+        <button id="btn-oauth-open-browser" type="button" class="w-full py-3 text-xs m3-btn-primary">Open in Chrome / Browser</button>
+        <button id="btn-oauth-cancel" type="button" class="w-full py-3 text-xs m3-btn-tonal">Back to Keystone</button>
+      </div>
+    </div>
+  </div>
   <script>
     (() => {
       const showFatal = (msg) => {
@@ -1382,8 +1397,38 @@
 
       function isAndroidWebViewWrapper() {
         const ua = navigator.userAgent || '';
-        return /wv|KeystoneApp|Median|GoNative|Capacitor|Cordova/i.test(ua) ||
+        return /wv|KeystoneApp|Median|GoNative|Capacitor|Cordova|; wv\)/i.test(ua) ||
           (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches && /Android/i.test(ua));
+      }
+
+      function showOAuthRecoveryOverlay(authUrl, customMsg) {
+        const ov = document.getElementById('oauth-recovery-overlay');
+        const msg = document.getElementById('oauth-recovery-msg');
+        const openBtn = document.getElementById('btn-oauth-open-browser');
+        if (!ov) return;
+        if (msg && customMsg) msg.textContent = customMsg;
+        if (openBtn) {
+          openBtn.onclick = () => {
+            try {
+              // Android intent URL forces Chrome Custom Tab / external browser instead of WebView black screen
+              if (/Android/i.test(navigator.userAgent || '')) {
+                const intentUrl = authUrl.replace(/^https:\/\//i, 'intent://') + '#Intent;scheme=https;package=com.android.chrome;end';
+                window.location.href = intentUrl;
+                return;
+              }
+            } catch (_) {}
+            window.open(authUrl, '_blank', 'noopener,noreferrer');
+          };
+        }
+        ov.classList.remove('hidden');
+        ov.classList.add('flex');
+      }
+
+      function hideOAuthRecoveryOverlay() {
+        const ov = document.getElementById('oauth-recovery-overlay');
+        if (!ov) return;
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
       }
 
       function clearStaleOAuthHash() {
@@ -1541,30 +1586,36 @@
           return;
         }
         clearStaleOAuthHash();
+        const authUrl = buildGoogleImplicitAuthUrl(true);
 
-        // Android WebView / TWA wrappers often break during Google 2FA popups or
-        // accounts.youtube.google redirects, leaving a black screen on retry.
-        // Use a direct top-level OAuth redirect on WebView wrappers so 2FA completes cleanly.
+        // Android WebView / TWA wrappers black-screen on Google 2FA & accounts.youtube.google.
+        // Try external browser/Custom Tab first, and keep a recovery overlay so the app never stays black.
         if (isAndroidWebViewWrapper()) {
-          showToast('Opening Google Sign-In...');
-          window.location.assign(buildGoogleImplicitAuthUrl(true));
+          showToast('Opening Google Sign-In in browser...');
+          try {
+            const opened = window.open(authUrl, '_blank', 'noopener,noreferrer');
+            if (!opened) {
+              showOAuthRecoveryOverlay(authUrl);
+            } else {
+              setTimeout(() => showOAuthRecoveryOverlay(authUrl, 'If the browser did not finish signing in, tap below to reopen in Chrome or return.'), 1800);
+            }
+          } catch (_) {
+            showOAuthRecoveryOverlay(authUrl);
+          }
           return;
         }
 
         if (!window.google || !google.accounts || !google.accounts.oauth2) {
-          showToast('Opening Google Sign-In...');
-          window.location.assign(buildGoogleImplicitAuthUrl(true));
+          showOAuthRecoveryOverlay(authUrl, 'Google Sign-In script did not load. Open in Chrome to complete sign-in.');
           return;
         }
 
         let settled = false;
         const fallbackTimer = setTimeout(() => {
           if (settled) return;
-          // Recover if GIS popup/2FA flow hangs without calling back
           settled = true;
-          showToast('Retrying via direct Google auth...');
-          window.location.assign(buildGoogleImplicitAuthUrl(true));
-        }, 25000);
+          showOAuthRecoveryOverlay(authUrl, 'Google Sign-In took too long (often due to 2FA). Open in Chrome or return.');
+        }, 12000);
 
         try {
           const tokenClient = google.accounts.oauth2.initTokenClient({
@@ -1574,12 +1625,13 @@
             callback: async (tokenResponse) => {
               settled = true;
               clearTimeout(fallbackTimer);
+              hideOAuthRecoveryOverlay();
               if (tokenResponse.error || !tokenResponse.access_token) {
                 if (tokenResponse.error === 'popup_failed_open' || tokenResponse.error === 'access_denied') {
                   showToast('Sign-in cancelled or blocked');
                   return;
                 }
-                window.location.assign(buildGoogleImplicitAuthUrl(true));
+                showOAuthRecoveryOverlay(authUrl);
                 return;
               }
               try {
@@ -1608,14 +1660,14 @@
             error_callback: () => {
               settled = true;
               clearTimeout(fallbackTimer);
-              window.location.assign(buildGoogleImplicitAuthUrl(true));
+              showOAuthRecoveryOverlay(authUrl);
             }
           });
           tokenClient.requestAccessToken({ prompt: state.googleAuth.email ? '' : 'select_account' });
         } catch (_) {
           settled = true;
           clearTimeout(fallbackTimer);
-          window.location.assign(buildGoogleImplicitAuthUrl(true));
+          showOAuthRecoveryOverlay(authUrl);
         }
       }
 
@@ -2123,6 +2175,7 @@
       }
 
       function bindEvents() {
+        document.getElementById('btn-oauth-cancel').addEventListener('click', hideOAuthRecoveryOverlay);
         document.getElementById('btn-ob-next-1').addEventListener('click', () => setOnboardingStep(2));
         document.getElementById('btn-ob-back-2').addEventListener('click', () => setOnboardingStep(1));
         document.getElementById('btn-ob-next-2').addEventListener('click', () => {
