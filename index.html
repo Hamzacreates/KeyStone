@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080b12" />
+  <title>Version discontinued — KeyStone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080b12;
+      --text: #f4f6ff;
+      --muted: #a3abc0;
+      --blue: #8ab4f8;
+      --cyan: #8be9fd;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 28px 18px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, sans-serif;
+    }
+    .ambient {
+      position: fixed;
+      inset: -25%;
+      z-index: -2;
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(66, 133, 244, .19), transparent 30%),
+        radial-gradient(ellipse at 18% 75%, rgba(130, 90, 255, .17), transparent 32%),
+        radial-gradient(ellipse at 85% 20%, rgba(0, 210, 255, .12), transparent 28%),
+        #080b12;
+      filter: blur(28px);
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+    .ambient::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: .22;
+      background-image: radial-gradient(rgba(255,255,255,.24) .7px, transparent .7px);
+      background-size: 5px 5px;
+      mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
+    }
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: .12;
+      background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255,255,255,.12) 4px);
+    }
+    main {
+      width: min(100%, 720px);
+      text-align: center;
+      padding: clamp(30px, 7vw, 64px) clamp(22px, 6vw, 58px);
+      border: 1px solid rgba(180, 200, 255, .13);
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(22, 29, 47, .76), rgba(10, 14, 25, .68));
+      box-shadow: 0 30px 100px rgba(0,0,0,.45), inset 0 1px rgba(255,255,255,.06);
+      backdrop-filter: blur(14px);
+      animation: rise .9s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 28px;
+      color: #a9b7d5;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before, .eyebrow::after {
+      content: "";
+      width: 22px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #8ab4f8);
+    }
+    .eyebrow::after { transform: rotate(180deg); }
+    .pixel-heading {
+      margin: 0 auto 22px;
+      max-width: 100%;
+      color: #f4f7ff;
+      font-family: "Press Start 2P", "Courier New", monospace;
+      font-size: clamp(17px, 4vw, 31px);
+      line-height: 1.75;
+      letter-spacing: .015em;
+      text-shadow: 0 0 18px rgba(138,180,248,.34), 3px 3px 0 rgba(67,104,170,.3);
+      animation: pixelGlow 3.8s ease-in-out infinite;
+    }
+    .sad {
+      display: inline-block;
+      margin: 4px 0 19px;
+      font-size: clamp(43px, 8vw, 62px);
+      filter: drop-shadow(0 0 18px rgba(138,180,248,.25));
+      animation: bob 3s ease-in-out infinite;
+    }
+    .message {
+      margin: 0 auto;
+      max-width: 490px;
+      color: var(--muted);
+      font-size: clamp(14px, 2.4vw, 16px);
+      line-height: 1.8;
+    }
+    .message strong { color: #e8edff; font-weight: 700; }
+    .release-note {
+      margin: 24px auto 0;
+      color: #d4ddf3;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .release-note strong { color: var(--cyan); }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      min-height: 52px;
+      margin-top: 27px;
+      padding: 0 23px;
+      border: 1px solid rgba(194, 218, 255, .48);
+      border-radius: 14px;
+      background: linear-gradient(135deg, #a9c8ff, #7ba9f8 55%, #8bdcf4);
+      color: #07101f;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 8px 28px rgba(92, 151, 255, .24);
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    .cta:hover {
+      transform: translateY(-3px);
+      filter: brightness(1.07);
+      box-shadow: 0 13px 34px rgba(92, 151, 255, .34);
+    }
+    .cta:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    .arrow { font-size: 18px; transition: transform .2s ease; }
+    .cta:hover .arrow { transform: translateX(4px); }
+    .footer {
+      margin-top: 35px;
+      color: #65718a;
+      font-size: 11px;
+      letter-spacing: .08em;
+    }
+    @keyframes drift {
+      from { transform: translate3d(-2%, -1%, 0) scale(1); }
+      to { transform: translate3d(2%, 2%, 0) scale(1.08); }
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(18px) scale(.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pixelGlow {
+      0%, 100% { text-shadow: 0 0 14px rgba(138,180,248,.22), 3px 3px 0 rgba(67,104,170,.3); }
+      50% { text-shadow: 0 0 25px rgba(138,180,248,.52), 3px 3px 0 rgba(67,104,170,.38); }
+    }
+    @keyframes bob {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-7px) rotate(4deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <main>
+    <div class="eyebrow">KeyStone · Version notice</div>
+    <h1 class="pixel-heading">THIS VERSION<br>IS NO LONGER<br>SUPPORTED</h1>
+    <div class="sad" role="img" aria-label="Sad face">😔</div>
+    <p class="message">
+      This version of <strong>KeyStone</strong> has been discontinued and is no longer supported.
+      Thanks for being part of the journey.
+    </p>
+    <p class="release-note">
+      <strong>New versions have been released!</strong><br>
+      Head over to the latest releases to check out what's new.
+    </p>
+    <a class="cta" href="https://github.com/Hamzacreates/KeyStone/releases" target="_blank" rel="noopener noreferrer">
+      Explore latest releases <span class="arrow" aria-hidden="true">↗</span>
+    </a>
+    <div class="footer">THANK YOU FOR USING KEYSTONE</div>
+  </main>
+</body>
+</html>
