@@ -1,0 +1,2355 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-accent="blue" data-pin-shape="expressive" data-pin-size="standard">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta id="meta-theme-color" name="theme-color" content="#f5f7fc" />
+  <meta name="description" content="Keystone v2.3 — Material 3 Expressive offline and Google Drive cloud password, PIN, and 2FA vault." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Keystone v2.3 — Material 3 Expressive Vault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Space Grotesk', 'Inter', 'Google Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      /* Material 3 Expressive motion curves */
+      --m3-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --m3-emphasized: cubic-bezier(0.2, 0, 0, 1);
+      --m3-standard: cubic-bezier(0.2, 0, 0, 1);
+
+      /* Shape tokens */
+      --radius-card: 28px;
+      --radius-inner: 20px;
+      --radius-pill: 9999px;
+      --pin-key-size: 74px;
+      --pin-key-radius: 26px;
+
+      /* Light Mode — Crispy White Default */
+      --md-bg: #fafbff;
+      --md-surface: #ffffff;
+      --md-surface-container-low: #f1f4fa;
+      --md-surface-container: #e8edf6;
+      --md-surface-container-high: #dde4f0;
+      --md-outline: rgba(15, 23, 42, 0.07);
+      --md-outline-strong: rgba(15, 23, 42, 0.14);
+      --md-on-surface: #0b0f19;
+      --md-on-surface-variant: #4b5563;
+      --md-on-surface-muted: #6b7280;
+      --md-nav-bg: rgba(255, 255, 255, 0.96);
+      --md-shadow-sm: 0 2px 10px -2px rgba(15, 23, 42, 0.04);
+      --md-shadow-md: 0 12px 32px -10px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] {
+      /* True AMOLED Black */
+      --md-bg: #000000;
+      --md-surface: #0a0a0c;
+      --md-surface-container-low: #121216;
+      --md-surface-container: #19191f;
+      --md-surface-container-high: #22222a;
+      --md-outline: rgba(255, 255, 255, 0.08);
+      --md-outline-strong: rgba(255, 255, 255, 0.16);
+      --md-on-surface: #ffffff;
+      --md-on-surface-variant: #a1a1aa;
+      --md-on-surface-muted: #71717a;
+      --md-nav-bg: rgba(12, 12, 16, 0.96);
+      --md-shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.65);
+      --md-shadow-md: 0 14px 36px -6px rgba(0, 0, 0, 0.92);
+    }
+
+    html[data-font="inter"] {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    html[data-font="space"] {
+      --font-sans: 'Space Grotesk', 'Inter', sans-serif;
+    }
+    html[data-font="mono"] {
+      --font-sans: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    html[data-density="sharp"] { --radius-card: 16px; --radius-inner: 12px; }
+    html[data-density="balanced"] { --radius-card: 28px; --radius-inner: 20px; }
+    html[data-density="pill"] { --radius-card: 36px; --radius-inner: 26px; }
+
+    /* Default Material You Accent: Pixel Blue */
+    html[data-accent="blue"] {
+      --md-primary: #1a56db;
+      --md-on-primary: #ffffff;
+      --md-primary-container: #dbeafe;
+      --md-on-primary-container: #1e3a8a;
+      --md-secondary-container: #eff6ff;
+      --md-on-secondary-container: #1d4ed8;
+    }
+    html[data-theme="dark"][data-accent="blue"] {
+      --md-primary: #93c5fd;
+      --md-on-primary: #0f172a;
+      --md-primary-container: #1e3a8a;
+      --md-on-primary-container: #dbeafe;
+      --md-secondary-container: #26334f;
+      --md-on-secondary-container: #cbd8f5;
+    }
+
+    html[data-accent="indigo"] {
+      --md-primary: #4846c8;
+      --md-on-primary: #ffffff;
+      --md-primary-container: #e0e0ff;
+      --md-on-primary-container: #171560;
+      --md-secondary-container: #e6e6f7;
+      --md-on-secondary-container: #28265c;
+    }
+    html[data-theme="dark"][data-accent="indigo"] {
+      --md-primary: #b0b2ff;
+      --md-on-primary: #1a1861;
+      --md-primary-container: #312f96;
+      --md-on-primary-container: #e2e2ff;
+      --md-secondary-container: #2a2a47;
+      --md-on-secondary-container: #d6d6f5;
+    }
+
+    html[data-accent="emerald"] {
+      --md-primary: #0f766e;
+      --md-on-primary: #ffffff;
+      --md-primary-container: #c5f2eb;
+      --md-on-primary-container: #063834;
+      --md-secondary-container: #dcefeb;
+      --md-on-secondary-container: #13423e;
+    }
+    html[data-theme="dark"][data-accent="emerald"] {
+      --md-primary: #66d9cb;
+      --md-on-primary: #033733;
+      --md-primary-container: #0d544f;
+      --md-on-primary-container: #c7f5ee;
+      --md-secondary-container: #1e3b38;
+      --md-on-secondary-container: #c1ebe6;
+    }
+
+    html[data-accent="violet"] {
+      --md-primary: #7138d1;
+      --md-on-primary: #ffffff;
+      --md-primary-container: #ebdfff;
+      --md-on-primary-container: #2c0b63;
+      --md-secondary-container: #eee6f8;
+      --md-on-secondary-container: #3c2266;
+    }
+    html[data-theme="dark"][data-accent="violet"] {
+      --md-primary: #c9abff;
+      --md-on-primary: #2d0c66;
+      --md-primary-container: #502299;
+      --md-on-primary-container: #eddfff;
+      --md-secondary-container: #33274a;
+      --md-on-secondary-container: #e1d4f7;
+    }
+
+    html[data-accent="rose"] {
+      --md-primary: #be123c;
+      --md-on-primary: #ffffff;
+      --md-primary-container: #ffd9e2;
+      --md-on-primary-container: #57041c;
+      --md-secondary-container: #f5e4e9;
+      --md-on-secondary-container: #592030;
+    }
+    html[data-theme="dark"][data-accent="rose"] {
+      --md-primary: #ff9fb3;
+      --md-on-primary: #57041c;
+      --md-primary-container: #8f0f30;
+      --md-on-primary-container: #ffdbe3;
+      --md-secondary-container: #45242d;
+      --md-on-secondary-container: #f5cdd7;
+    }
+
+    html[data-accent="amber"] {
+      --md-primary: #b45309;
+      --md-on-primary: #ffffff;
+      --md-primary-container: #ffe6bf;
+      --md-on-primary-container: #471d00;
+      --md-secondary-container: #f7ebda;
+      --md-on-secondary-container: #543114;
+    }
+    html[data-theme="dark"][data-accent="amber"] {
+      --md-primary: #ffc26e;
+      --md-on-primary: #471e00;
+      --md-primary-container: #7d3803;
+      --md-on-primary-container: #ffe8c7;
+      --md-secondary-container: #42301b;
+      --md-on-secondary-container: #f5dec0;
+    }
+
+    html[data-accent="cyan"] {
+      --md-primary: #0e7490;
+      --md-on-primary: #ffffff;
+      --md-primary-container: #cffafe;
+      --md-on-primary-container: #083344;
+      --md-secondary-container: #e0f2fe;
+      --md-on-secondary-container: #0c4a6e;
+    }
+    html[data-theme="dark"][data-accent="cyan"] {
+      --md-primary: #67e8f9;
+      --md-on-primary: #083344;
+      --md-primary-container: #155e75;
+      --md-on-primary-container: #ecfeff;
+      --md-secondary-container: #164e63;
+      --md-on-secondary-container: #cffafe;
+    }
+
+    html[data-accent="slate"] {
+      --md-primary: #18181b;
+      --md-on-primary: #ffffff;
+      --md-primary-container: #e4e4e7;
+      --md-on-primary-container: #09090b;
+      --md-secondary-container: #f4f4f5;
+      --md-on-secondary-container: #27272a;
+    }
+    html[data-theme="dark"][data-accent="slate"] {
+      --md-primary: #ffffff;
+      --md-on-primary: #000000;
+      --md-primary-container: #27272a;
+      --md-on-primary-container: #fafafa;
+      --md-secondary-container: #18181b;
+      --md-on-secondary-container: #e4e4e7;
+    }
+
+    html[data-pin-size="compact"] { --pin-key-size: 64px; }
+    html[data-pin-size="large"] { --pin-key-size: 82px; }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--md-bg);
+      color: var(--md-on-surface);
+      overflow-x: hidden;
+    }
+
+    .mono-text {
+      font-family: var(--font-mono);
+    }
+
+    .plat-icon-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .plat-icon-wrap svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .m3-card {
+      background: var(--md-surface);
+      border: 1px solid var(--md-outline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--md-shadow-sm);
+    }
+
+    .m3-hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      border-radius: var(--radius-card);
+      box-shadow: var(--md-shadow-sm);
+    }
+
+    .m3-hero-blob {
+      position: absolute;
+      width: 190px;
+      height: 190px;
+      right: -46px;
+      top: -54px;
+      border-radius: 42% 58% 63% 37% / 44% 39% 61% 56%;
+      background: var(--md-primary);
+      opacity: 0.14;
+      pointer-events: none;
+    }
+
+    .m3-icon-tile {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-inner);
+      background: var(--md-surface-container-low);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .m3-btn-primary {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      border-radius: 9999px;
+      font-weight: 700;
+      transition: transform 0.16s var(--m3-spring), opacity 0.16s ease;
+    }
+    .m3-btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .m3-btn-tonal {
+      background: var(--md-surface-container-low);
+      color: var(--md-on-surface);
+      border-radius: 9999px;
+      font-weight: 700;
+      transition: transform 0.16s var(--m3-spring), background-color 0.16s ease;
+    }
+    .m3-btn-tonal:active {
+      transform: scale(0.96);
+    }
+
+    .m3-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: var(--md-surface-container-low);
+      color: var(--md-on-surface);
+      border: 1px solid var(--md-outline);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+    .m3-input:focus {
+      border-color: var(--md-primary);
+    }
+
+    .m3-switch {
+      position: relative;
+      width: 46px;
+      height: 28px;
+      border-radius: 9999px;
+      background: var(--md-surface-container-high);
+      transition: background-color 0.2s var(--m3-emphasized);
+      cursor: pointer;
+    }
+    .m3-switch.on {
+      background: var(--md-primary);
+    }
+    .m3-switch::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #ffffff;
+      transition: transform 0.22s var(--m3-spring);
+    }
+    .m3-switch.on::after {
+      transform: translateX(18px);
+    }
+
+    .m3-fab {
+      position: fixed;
+      right: 20px;
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px);
+      z-index: 42;
+      width: 56px;
+      height: 56px;
+      border-radius: 20px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--md-shadow-md);
+      cursor: pointer;
+      transition: transform 0.22s var(--m3-spring), border-radius 0.22s var(--m3-spring);
+    }
+    .m3-fab:active {
+      transform: scale(0.92);
+      border-radius: 28px;
+    }
+
+    .m3-spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      border: 2.5px solid var(--md-primary-container);
+      border-top-color: var(--md-primary);
+      animation: spin360 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin360 {
+      to { transform: rotate(360deg); }
+    }
+
+    .m3-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--md-surface-container-high);
+      overflow: hidden;
+    }
+    .m3-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: var(--md-primary);
+      transition: width 0.2s var(--m3-emphasized);
+    }
+
+    .pixel-key {
+      width: var(--pin-key-size);
+      height: var(--pin-key-size);
+      border-radius: var(--pin-key-radius);
+      background: var(--md-surface-container-low);
+      color: var(--md-on-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.16s var(--m3-spring), background-color 0.16s ease;
+    }
+    .pixel-key:active {
+      transform: scale(0.91);
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+    }
+    html[data-pin-shape="circle"] .pixel-key { border-radius: 9999px; }
+    html[data-pin-shape="squircle"] .pixel-key { border-radius: 22px; }
+
+    .pixel-slot {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s var(--m3-spring);
+    }
+    .pixel-slot.filled {
+      transform: scale(1.18);
+    }
+
+    .secret-blur {
+      letter-spacing: 0.14em;
+      color: var(--md-on-surface-muted);
+    }
+
+    #toast-container {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: calc(100% - 32px);
+      max-width: 360px;
+    }
+    .toast-pill {
+      background: var(--md-on-surface);
+      color: var(--md-bg);
+      border-radius: 9999px;
+      padding: 9px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--md-shadow-md);
+    }
+
+    @keyframes shakePin {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      50% { transform: translateX(7px); }
+      75% { transform: translateX(-4px); }
+    }
+    .pin-shake {
+      animation: shakePin 0.3s ease;
+    }
+
+    /* Minimal Material 3 Expressive Floating Dock */
+    .m3-nav-shell {
+      position: fixed;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 40;
+      width: min(360px, calc(100vw - 36px));
+    }
+
+    .m3-nav-bar {
+      background: var(--md-nav-bg);
+      border: 1px solid var(--md-outline);
+      border-radius: 9999px;
+      box-shadow: var(--md-shadow-md);
+      height: 60px;
+      padding: 5px 8px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      gap: 2px;
+    }
+
+    .m3-nav-item {
+      height: 100%;
+      border-radius: 9999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--md-on-surface-muted);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.16s ease;
+      position: relative;
+    }
+
+    .m3-nav-pill {
+      width: 48px;
+      height: 30px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      transition: background-color 0.2s var(--m3-emphasized), transform 0.22s var(--m3-spring);
+    }
+
+    .m3-nav-item svg {
+      width: 20px;
+      height: 20px;
+      stroke-width: 2;
+    }
+
+    .m3-nav-item.active {
+      color: var(--md-on-surface);
+      font-weight: 700;
+    }
+
+    .m3-nav-item.active .m3-nav-pill {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      transform: scale(1.05);
+    }
+
+    .m3-nav-item:active .m3-nav-pill {
+      transform: scale(0.9);
+    }
+
+    /* Onboarding Welcome Flow & Fluid Shapes */
+    @keyframes obFadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes obFloat {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      50% { transform: translate(12px, -14px) rotate(6deg); }
+    }
+    .ob-fade {
+      animation: obFadeUp 0.6s var(--m3-emphasized) both;
+    }
+    .ob-delay-1 { animation-delay: 0.12s; }
+    .ob-delay-2 { animation-delay: 0.24s; }
+    .ob-delay-3 { animation-delay: 0.36s; }
+    .ob-shape {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0.14;
+      animation: obFloat 9s ease-in-out infinite;
+    }
+    .ob-shape-1 {
+      width: 220px;
+      height: 220px;
+      top: -60px;
+      right: -50px;
+      border-radius: 38% 62% 54% 46% / 44% 38% 62% 56%;
+      background: var(--md-primary);
+    }
+    .ob-shape-2 {
+      width: 180px;
+      height: 180px;
+      bottom: -40px;
+      left: -50px;
+      border-radius: 62% 38% 46% 54% / 56% 42% 58% 44%;
+      background: var(--md-primary);
+      animation-delay: -3s;
+    }
+    .ob-shape-3 {
+      width: 92px;
+      height: 92px;
+      top: 42%;
+      left: 8%;
+      border-radius: 28px;
+      background: var(--md-primary);
+      opacity: 0.08;
+      animation-delay: -5s;
+    }
+
+    .view-section {
+      animation: obFadeUp 0.24s var(--m3-emphasized) both;
+    }
+
+    #fatal-error-banner {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 120;
+      display: none;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: #fee2e2;
+      color: #7f1d1d;
+      border: 1px solid #fca5a5;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--md-shadow-md);
+    }
+  </style>
+</head>
+<body>
+  <div id="fatal-error-banner" role="alert"></div>
+  <script>
+    (() => {
+      const showFatal = (msg) => {
+        const el = document.getElementById('fatal-error-banner');
+        if (!el) return;
+        el.textContent = `Keystone Recovery: ${msg}`;
+        el.style.display = 'block';
+      };
+      window.addEventListener('error', (e) => {
+        showFatal(e?.message || 'Script error');
+      });
+      window.addEventListener('unhandledrejection', (e) => {
+        showFatal(e?.reason?.message || String(e?.reason || 'Async error'));
+      });
+    })();
+  </script>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- First-Launch Welcome & Setup Onboarding Flow -->
+  <div id="screen-onboarding" class="fixed inset-0 z-[70] hidden flex-col items-center justify-center px-6 py-8 overflow-hidden" style="background: var(--md-bg);">
+    <div class="ob-shape ob-shape-1" aria-hidden="true"></div>
+    <div class="ob-shape ob-shape-2" aria-hidden="true"></div>
+    <div class="ob-shape ob-shape-3" aria-hidden="true"></div>
+
+    <div class="relative z-10 w-full max-w-sm space-y-6">
+      <div class="flex items-center justify-center gap-1.5">
+        <span id="ob-dot-1" class="h-1.5 w-7 rounded-full transition-all duration-300" style="background: var(--md-primary);"></span>
+        <span id="ob-dot-2" class="h-1.5 w-2 rounded-full transition-all duration-300" style="background: var(--md-surface-container-high);"></span>
+        <span id="ob-dot-3" class="h-1.5 w-2 rounded-full transition-all duration-300" style="background: var(--md-surface-container-high);"></span>
+        <span id="ob-dot-4" class="h-1.5 w-2 rounded-full transition-all duration-300" style="background: var(--md-surface-container-high);"></span>
+      </div>
+
+      <!-- Step 1: Welcome -->
+      <div id="ob-step-1" class="text-center space-y-5">
+        <div class="w-20 h-20 mx-auto rounded-[28px] flex items-center justify-center shadow-sm ob-fade" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+          <svg class="w-10 h-10" viewBox="0 0 32 32" fill="none">
+            <path d="M6.5 5h19l-2.8 16L16 27.5 9.3 21 6.5 5z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M10.8 8.2h10.4l-1.6 9.6L16 21.4l-3.6-3.6-1.6-9.6z" fill="currentColor"/>
+            <circle cx="16" cy="13.2" r="1.7" fill="var(--md-primary-container)"/>
+            <path d="M16 14.5v2.7" stroke="var(--md-primary-container)" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="space-y-2">
+          <p class="text-xs font-extrabold uppercase tracking-widest ob-fade ob-delay-1" style="color: var(--md-primary);">Welcome to</p>
+          <h1 class="text-4xl font-extrabold tracking-tight ob-fade ob-delay-1">Keystone</h1>
+          <p class="text-sm leading-relaxed ob-fade ob-delay-2" style="color: var(--md-on-surface-variant);">Minimal, ultra-fast, and private. Your passwords, 2FA keys, and backups—beautifully organized.</p>
+        </div>
+        <button id="btn-ob-next-1" type="button" class="w-full py-4 text-sm m3-btn-primary ob-fade ob-delay-3">Get Started →</button>
+      </div>
+
+      <!-- Step 2: Name -->
+      <div id="ob-step-2" class="hidden space-y-5 ob-fade">
+        <div class="text-center space-y-1.5">
+          <h2 class="text-2xl font-extrabold tracking-tight">What's your name?</h2>
+          <p class="text-xs" style="color: var(--md-on-surface-variant);">We'll personalize your vault greeting.</p>
+        </div>
+        <input id="ob-name-input" type="text" maxlength="24" placeholder="Enter your name" class="m3-input text-center text-base font-bold py-4" />
+        <div class="flex gap-2.5">
+          <button id="btn-ob-back-2" type="button" class="px-5 py-3.5 text-xs m3-btn-tonal">← Back</button>
+          <button id="btn-ob-next-2" type="button" class="flex-1 py-3.5 text-sm m3-btn-primary">Continue →</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Optional PIN -->
+      <div id="ob-step-3" class="hidden space-y-5 ob-fade">
+        <div class="text-center space-y-1.5">
+          <h2 class="text-2xl font-extrabold tracking-tight">Create a PIN Lock</h2>
+          <p class="text-xs" style="color: var(--md-on-surface-variant);">Optional 4–8 digit PIN to protect your vault.</p>
+        </div>
+        <input id="ob-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 digits (optional)" class="m3-input mono-text text-center text-lg font-bold py-4" />
+        <div class="flex gap-2.5">
+          <button id="btn-ob-skip-3" type="button" class="px-5 py-3.5 text-xs m3-btn-tonal">Skip</button>
+          <button id="btn-ob-next-3" type="button" class="flex-1 py-3.5 text-sm m3-btn-primary">Continue →</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Optional Google Sign-In -->
+      <div id="ob-step-4" class="hidden space-y-5 ob-fade">
+        <div class="text-center space-y-1.5">
+          <h2 class="text-2xl font-extrabold tracking-tight">Sync Across Devices</h2>
+          <p class="text-xs" style="color: var(--md-on-surface-variant);">Sign in with Google to safely back up and merge your vault via Google Drive.</p>
+        </div>
+        <button id="btn-ob-google" type="button" class="w-full py-3.5 text-sm m3-btn-tonal flex items-center justify-center gap-2.5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+          <span>Sign in with Google</span>
+        </button>
+        <button id="btn-ob-finish" type="button" class="w-full py-4 text-sm m3-btn-primary">Enter Keystone Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- What's New Modal (v2.3) -->
+  <div id="modal-whats-new" class="fixed inset-0 z-[60] hidden items-center justify-center px-5 py-6 bg-black/45">
+    <div class="w-full max-w-sm m3-card p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wide" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">NEW • v2.3</span>
+        <span class="text-[11px] font-semibold" style="color: var(--md-on-surface-muted);">Material 3 Expressive</span>
+      </div>
+      <div>
+        <h2 class="text-xl font-extrabold tracking-tight">Meet Keystone v2.3</h2>
+        <p class="text-xs mt-1 leading-relaxed" style="color: var(--md-on-surface-variant);">A major redesign inspired by clean Google Pixel apps and Material 3 Expressive shapes — zero heavy blur, silky smooth on every device.</p>
+      </div>
+      <ul class="space-y-2.5 text-xs">
+        <li class="flex items-start gap-3 p-3 rounded-2xl" style="background: var(--md-surface-container-low);">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 font-extrabold text-[11px]" style="background: var(--md-primary); color: var(--md-on-primary);">1</span>
+          <div>
+            <p class="font-bold">Material 3 Expressive UI</p>
+            <p style="color: var(--md-on-surface-variant);">Removed liquid glass & heavy blur in favor of crisp tonal surfaces, expressive pill nav, and squircle shapes.</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3 p-3 rounded-2xl" style="background: var(--md-surface-container-low);">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 font-extrabold text-[11px]" style="background: var(--md-primary); color: var(--md-on-primary);">2</span>
+          <div>
+            <p class="font-bold">Zero-Lag Performance</p>
+            <p style="color: var(--md-on-surface-variant);">Instant tab switching, lightweight CSS surfaces, and smooth animations on budget and flagship phones alike.</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3 p-3 rounded-2xl" style="background: var(--md-surface-container-low);">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 font-extrabold text-[11px]" style="background: var(--md-primary); color: var(--md-on-primary);">3</span>
+          <div>
+            <p class="font-bold">Cross-Device Sync & Live 2FA</p>
+            <p style="color: var(--md-on-surface-variant);">Google Drive merge sync, built-in 30s TOTP verification codes, and full in-app update installation.</p>
+          </div>
+        </li>
+      </ul>
+      <button id="btn-dismiss-whats-new" type="button" class="w-full py-3.5 text-sm m3-btn-primary">
+        Get Started
+      </button>
+    </div>
+  </div>
+
+  <!-- PIN Unlock Screen -->
+  <div id="screen-pin-unlock" class="fixed inset-0 z-50 hidden flex-col items-center justify-between px-5 py-10" style="background: var(--md-bg);">
+    <div class="w-full max-w-sm flex flex-col items-center text-center space-y-3 pt-4">
+      <div class="w-16 h-16 rounded-[22px] flex items-center justify-center shadow-sm" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+        <svg class="w-8 h-8" viewBox="0 0 32 32" fill="none">
+          <path d="M7 5h18l-2.6 15.5L16 27l-6.4-6.5L7 5z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M11 8h10l-1.5 9.5L16 21l-3.5-3.5L11 8z" fill="currentColor"/>
+          <circle cx="16" cy="13.2" r="1.7" fill="var(--md-primary-container)"/>
+          <path d="M16 14.6v2.6" stroke="var(--md-primary-container)" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h2 class="text-2xl font-extrabold tracking-tight">Unlock Vault</h2>
+        <p class="text-xs mt-1" style="color: var(--md-on-surface-variant);">Enter your PIN to access Keystone</p>
+      </div>
+      <div id="pin-unlock-dots" class="flex items-center justify-center gap-3 min-h-[36px] pt-2"></div>
+      <p id="pin-unlock-error" class="text-xs font-bold text-rose-600 min-h-[18px]"></p>
+    </div>
+
+    <div id="pin-unlock-keypad" class="w-full max-w-[276px] grid grid-cols-3 gap-3.5 place-items-center pb-4">
+      <button type="button" data-pin-digit="1" class="pixel-key"><span class="text-2xl font-bold leading-none">1</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">&nbsp;</span></button>
+      <button type="button" data-pin-digit="2" class="pixel-key"><span class="text-2xl font-bold leading-none">2</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">ABC</span></button>
+      <button type="button" data-pin-digit="3" class="pixel-key"><span class="text-2xl font-bold leading-none">3</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">DEF</span></button>
+      <button type="button" data-pin-digit="4" class="pixel-key"><span class="text-2xl font-bold leading-none">4</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">GHI</span></button>
+      <button type="button" data-pin-digit="5" class="pixel-key"><span class="text-2xl font-bold leading-none">5</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">JKL</span></button>
+      <button type="button" data-pin-digit="6" class="pixel-key"><span class="text-2xl font-bold leading-none">6</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">MNO</span></button>
+      <button type="button" data-pin-digit="7" class="pixel-key"><span class="text-2xl font-bold leading-none">7</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">PQRS</span></button>
+      <button type="button" data-pin-digit="8" class="pixel-key"><span class="text-2xl font-bold leading-none">8</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">TUV</span></button>
+      <button type="button" data-pin-digit="9" class="pixel-key"><span class="text-2xl font-bold leading-none">9</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">WXYZ</span></button>
+      <button type="button" id="btn-pin-forgot" class="pixel-key text-xs font-bold" style="color: var(--md-primary);">Forgot</button>
+      <button type="button" data-pin-digit="0" class="pixel-key"><span class="text-2xl font-bold leading-none">0</span></button>
+      <button type="button" id="btn-pin-backspace" class="pixel-key text-base font-bold" style="color: var(--md-on-surface-variant);">⌫</button>
+    </div>
+
+    <div class="flex items-center justify-center gap-2 pb-1">
+      <button type="button" id="btn-pin-clear-all" class="px-4 py-2 text-xs m3-btn-tonal">Clear</button>
+      <button type="button" id="btn-pin-shape-cycle" class="px-4 py-2 text-xs m3-btn-tonal">Shape</button>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="min-h-screen pb-32">
+    <!-- Clean Material 3 Expressive Top App Bar -->
+    <header class="sticky top-0 z-30 px-4 pt-3 pb-2" style="background: var(--md-bg);">
+      <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-[16px] flex items-center justify-center shrink-0" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" aria-label="Keystone Logo">
+              <path d="M6.5 5h19l-2.8 16L16 27.5 9.3 21 6.5 5z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M10.8 8.2h10.4l-1.6 9.6L16 21.4l-3.6-3.6-1.6-9.6z" fill="currentColor"/>
+              <circle cx="16" cy="13.2" r="1.7" fill="var(--md-primary-container)"/>
+              <path d="M16 14.5v2.7" stroke="var(--md-primary-container)" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="header-vault-title" class="text-lg font-extrabold tracking-tight truncate">Keystone</h1>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">v2.3</span>
+            </div>
+            <p id="header-view-subtitle" class="text-xs font-medium truncate" style="color: var(--md-on-surface-variant);">Home</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-header-google" type="button" aria-label="Google Account" class="h-10 px-3 rounded-full flex items-center gap-1.5 text-xs font-bold transition active:scale-95" style="background: var(--md-surface-container-low); color: var(--md-on-surface);">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+            <span id="header-google-label" class="max-w-[78px] truncate">Sign in</span>
+          </button>
+
+          <button id="btn-header-theme" type="button" aria-label="Toggle Theme" class="w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90" style="background: var(--md-surface-container-low); color: var(--md-on-surface);">
+            <svg id="icon-sun" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="icon-moon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+
+          <button id="btn-header-lock" type="button" aria-label="Lock Vault" class="w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90 hidden" style="background: var(--md-surface-container-low); color: var(--md-primary);">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-xl mx-auto px-4 pt-2 space-y-4">
+      <!-- Update Available Banner -->
+      <div id="update-available-banner" class="hidden m3-card p-4 flex items-center justify-between gap-3" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold">New Update Available</p>
+          <p id="update-banner-detail" class="text-[11px] truncate opacity-85">A newer version is ready on GitHub.</p>
+        </div>
+        <button id="btn-banner-install-update" type="button" class="px-4 py-2 text-xs shrink-0 m3-btn-primary">Install</button>
+      </div>
+
+      <!-- HOME VIEW -->
+      <section id="view-home" class="view-section space-y-4">
+        <!-- LastWave-style Expressive Hero Card -->
+        <div class="m3-hero p-5 space-y-4">
+          <div class="m3-hero-blob" aria-hidden="true"></div>
+          <div class="relative flex items-center justify-between gap-4">
+            <div class="space-y-1.5 min-w-0">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold" style="background: rgba(255,255,255,0.48); color: var(--md-on-primary-container);">
+                <span class="w-1.5 h-1.5 rounded-full" style="background: var(--md-primary);"></span>
+                <span id="vault-mode-badge">Offline + Cloud Ready</span>
+              </div>
+              <h2 class="text-2xl font-extrabold tracking-tight">Vault Health</h2>
+              <p id="home-health-summary" class="text-xs leading-relaxed opacity-85">Your logins stay fast and private on this device.</p>
+            </div>
+            <div class="relative w-20 h-20 shrink-0 flex items-center justify-center">
+              <svg class="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="10" />
+                <circle id="health-ring" cx="50" cy="50" r="40" fill="none" stroke="var(--md-primary)" stroke-width="10" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.4s var(--m3-emphasized);" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="health-score-text" class="text-base font-extrabold">100%</span>
+                <span class="text-[9px] font-bold opacity-75">Score</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative grid grid-cols-3 gap-2">
+            <div class="p-3 rounded-[20px] text-center" style="background: rgba(255,255,255,0.42);">
+              <p id="stat-total-count" class="text-lg font-extrabold leading-tight">0</p>
+              <p class="text-[10px] font-bold opacity-75">Accounts</p>
+            </div>
+            <div class="p-3 rounded-[20px] text-center" style="background: rgba(255,255,255,0.42);">
+              <p id="stat-2fa-count" class="text-lg font-extrabold leading-tight">0</p>
+              <p class="text-[10px] font-bold opacity-75">2FA Keys</p>
+            </div>
+            <div class="p-3 rounded-[20px] text-center" style="background: rgba(255,255,255,0.42);">
+              <p id="stat-pinned-count" class="text-lg font-extrabold leading-tight">0</p>
+              <p class="text-[10px] font-bold opacity-75">Pinned</p>
+            </div>
+          </div>
+
+          <div class="relative flex gap-2">
+            <button id="btn-home-export" type="button" class="flex-1 py-2.5 px-3 text-xs font-bold rounded-full transition active:scale-95" style="background: rgba(255,255,255,0.58); color: var(--md-on-primary-container);">Export Backup</button>
+            <button id="btn-home-add" type="button" class="flex-1 py-2.5 px-3 text-xs m3-btn-primary">+ Add Account</button>
+          </div>
+        </div>
+
+        <!-- Compact Google Cloud Card -->
+        <div class="m3-card p-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="google-avatar-box" class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden" style="background: var(--md-surface-container-low);">
+              <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+            </div>
+            <div class="min-w-0">
+              <p id="google-account-name" class="text-sm font-bold truncate">Google Drive Sync</p>
+              <p id="google-account-status" class="text-[11px] truncate" style="color: var(--md-on-surface-variant);">Cross-device backup & merge</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-google-sync-now" type="button" class="hidden px-3 py-2 text-[11px] m3-btn-tonal">Sync</button>
+            <button id="btn-google-signin" type="button" class="px-4 py-2 text-[11px] m3-btn-primary">Sign in</button>
+          </div>
+        </div>
+
+        <!-- Quick Start Platform Chips -->
+        <div id="home-quick-platforms-card" class="m3-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Quick Add</h3>
+            <span class="text-[11px] font-bold" style="color: var(--md-primary);">Tap an app</span>
+          </div>
+          <div id="quick-platform-grid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Recent Accounts -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Recent & Pinned</h3>
+            <button id="btn-home-see-all" type="button" class="text-xs font-bold" style="color: var(--md-primary);">See all</button>
+          </div>
+          <div id="home-recent-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- VAULT / PASSWORDS VIEW -->
+      <section id="view-passwords" class="view-section hidden space-y-3.5">
+        <div class="m3-card p-4 space-y-3">
+          <div class="relative">
+            <input id="search-input" type="search" placeholder="Search accounts or emails..." class="m3-input pl-10" />
+            <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--md-on-surface-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          </div>
+          <div id="category-pills" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
+        </div>
+        <div id="passwords-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ADD / EDIT ACCOUNT VIEW -->
+      <section id="view-add" class="view-section hidden space-y-4">
+        <form id="credential-form" class="m3-card p-5 space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span id="wizard-step-badge" class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--md-primary);">Step 1 of 4</span>
+              <h2 id="form-heading" class="text-lg font-extrabold tracking-tight">Choose App or Service</h2>
+            </div>
+            <button id="btn-cancel-edit" type="button" class="hidden text-xs px-3 py-1.5 m3-btn-tonal">Cancel</button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5">
+            <div id="wiz-prog-1" class="h-1.5 rounded-full" style="background: var(--md-primary);"></div>
+            <div id="wiz-prog-2" class="h-1.5 rounded-full" style="background: var(--md-surface-container-high);"></div>
+            <div id="wiz-prog-3" class="h-1.5 rounded-full" style="background: var(--md-surface-container-high);"></div>
+            <div id="wiz-prog-4" class="h-1.5 rounded-full" style="background: var(--md-surface-container-high);"></div>
+          </div>
+
+          <input id="cred-id" type="hidden" />
+          <input id="cred-platform" type="hidden" value="google" />
+
+          <div id="wizard-step-1" class="wizard-pane space-y-4">
+            <div id="wizard-platform-chips" class="grid grid-cols-4 gap-2"></div>
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--md-on-surface-variant);">Account Name</label>
+              <input id="cred-title" type="text" placeholder="e.g. Google, Personal Gmail, Steam" class="m3-input font-semibold" />
+            </div>
+            <button type="button" id="btn-wiz-next-1" class="w-full py-3.5 text-sm m3-btn-primary">Next: Email or Username →</button>
+          </div>
+
+          <div id="wizard-step-2" class="wizard-pane hidden space-y-4">
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--md-on-surface-variant);">Email or Username</label>
+              <input id="cred-username" type="text" placeholder="you@example.com" class="m3-input font-semibold" />
+            </div>
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-wiz-back-2" class="px-5 py-3.5 text-xs m3-btn-tonal">← Back</button>
+              <button type="button" id="btn-wiz-next-2" class="flex-1 py-3.5 text-sm m3-btn-primary">Next: Password →</button>
+            </div>
+          </div>
+
+          <div id="wizard-step-3" class="wizard-pane hidden space-y-4">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-bold" style="color: var(--md-on-surface-variant);">Password</label>
+                <button id="btn-generate-pw" type="button" class="text-xs px-3.5 py-1.5 m3-btn-primary">Generate Strong</button>
+              </div>
+              <div class="relative">
+                <input id="cred-password" type="text" placeholder="Type or tap Generate" class="m3-input mono-text font-semibold pr-16" />
+                <button id="btn-toggle-form-pw" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold px-2 py-1 rounded-full" style="color: var(--md-on-surface-variant);">Hide</button>
+              </div>
+              <div class="flex items-center gap-2 pt-0.5">
+                <div class="flex-1 h-2 rounded-full overflow-hidden" style="background: var(--md-surface-container-high);">
+                  <div id="strength-bar" class="h-full w-1/4 transition-all duration-200" style="background: #ef4444;"></div>
+                </div>
+                <span id="strength-label" class="text-[11px] font-bold" style="color: var(--md-on-surface-variant);">Weak</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between px-4 py-3 rounded-2xl" style="background: var(--md-surface-container-low);">
+              <span class="text-xs font-bold">Length: <span id="gen-length-val" class="mono-text" style="color: var(--md-primary);">16</span></span>
+              <input id="gen-length-slider" type="range" min="10" max="28" value="16" class="w-32 accent-blue-600" />
+            </div>
+
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-wiz-back-3" class="px-5 py-3.5 text-xs m3-btn-tonal">← Back</button>
+              <button type="button" id="btn-wiz-next-3" class="flex-1 py-3.5 text-sm m3-btn-primary">Next: Optional Extras →</button>
+            </div>
+          </div>
+
+          <div id="wizard-step-4" class="wizard-pane hidden space-y-4">
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--md-on-surface-variant);">2FA Secret Key (Optional)</label>
+              <input id="cred-2fa" type="text" placeholder="Base32 key for live 6-digit codes" class="m3-input mono-text" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--md-on-surface-variant);">Note or Recovery Info (Optional)</label>
+              <input id="cred-notes" type="text" placeholder="Backup email, phone, or hint" class="m3-input" />
+            </div>
+            <label class="flex items-center gap-2.5 text-xs font-bold cursor-pointer">
+              <input id="cred-pinned" type="checkbox" class="w-4 h-4 rounded accent-blue-600" />
+              <span>Pin this account to top</span>
+            </label>
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-wiz-back-4" class="px-5 py-3.5 text-xs m3-btn-tonal">← Back</button>
+              <button type="submit" class="flex-1 py-3.5 text-sm m3-btn-primary">Save Account</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="view-section hidden space-y-4">
+        <!-- GitHub Updates -->
+        <div class="m3-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Updates & GitHub</h3>
+              <p class="text-xs mt-0.5" style="color: var(--md-on-surface-muted);">Hamzacreates/KeyStone • v2.3.0</p>
+            </div>
+            <span id="update-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">v2.3.0</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <a href="https://github.com/Hamzacreates/KeyStone" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 text-xs flex items-center justify-center gap-1.5 m3-btn-tonal">
+              <span>★</span>
+              <span>Repository</span>
+            </a>
+            <button id="btn-check-updates" type="button" class="py-2.5 px-3 text-xs m3-btn-primary">Check Updates</button>
+          </div>
+
+          <button id="btn-install-update" type="button" class="hidden w-full py-2.5 px-3 text-xs m3-btn-primary">Download & Install Update</button>
+
+          <div id="update-loading-box" class="hidden p-3.5 rounded-2xl space-y-2" style="background: var(--md-surface-container-low);">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="m3-spinner" aria-hidden="true"></span>
+                <p id="update-loading-stage" class="text-xs font-bold truncate">Checking for updates...</p>
+              </div>
+              <span id="update-loading-percent" class="text-xs mono-text font-extrabold" style="color: var(--md-primary);">0%</span>
+            </div>
+            <div class="m3-progress-track">
+              <div id="update-progress-bar" class="m3-progress-fill"></div>
+            </div>
+          </div>
+
+          <p id="update-check-message" class="text-[11px]" style="color: var(--md-on-surface-variant);"></p>
+        </div>
+
+        <!-- Google Cloud Sync -->
+        <div class="m3-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Google Drive Backup</h3>
+              <p id="settings-google-sub" class="text-xs mt-0.5 truncate" style="color: var(--md-on-surface-muted);">Not connected • Local vault only</p>
+            </div>
+            <button id="btn-settings-google-action" type="button" class="px-4 py-2 text-xs shrink-0 m3-btn-primary">Sign in</button>
+          </div>
+          <div id="settings-google-connected-actions" class="hidden pt-2 flex gap-2">
+            <button id="btn-cloud-backup-push" type="button" class="flex-1 py-2.5 text-xs m3-btn-tonal">↑ Merge & Back Up</button>
+            <button id="btn-cloud-backup-pull" type="button" class="flex-1 py-2.5 text-xs m3-btn-tonal">↓ Sync from Drive</button>
+          </div>
+        </div>
+
+        <!-- PIN Lock -->
+        <div class="m3-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Security & PIN</h3>
+              <p id="pin-status-text" class="text-sm font-bold mt-0.5">PIN Lock is Off</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="btn-setup-pin" type="button" class="px-4 py-2 text-xs m3-btn-primary">Set PIN</button>
+              <button id="btn-disable-pin" type="button" class="hidden px-3 py-2 text-xs rounded-full font-bold text-rose-600" style="background: rgba(225, 29, 72, 0.1);">Remove</button>
+            </div>
+          </div>
+          <div id="pin-setup-box" class="hidden pt-3 border-t space-y-2.5" style="border-color: var(--md-outline);">
+            <input id="new-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="Enter 4–8 digit PIN" class="m3-input mono-text" />
+            <input id="new-pin-hint" type="text" placeholder="Recovery word (optional)" class="m3-input" />
+            <div class="flex gap-2">
+              <button id="btn-save-new-pin" type="button" class="flex-1 py-2.5 text-xs m3-btn-primary">Save PIN</button>
+              <button id="btn-cancel-pin-box" type="button" class="px-4 py-2.5 text-xs m3-btn-tonal">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Settings Groups -->
+        <div id="settings-groups-container" class="space-y-4"></div>
+
+        <!-- Local Backup & Wipe -->
+        <div class="m3-card p-4 space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Data & Backup</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-export-json" type="button" class="py-2.5 px-3 text-xs m3-btn-tonal">Export JSON</button>
+            <label class="py-2.5 px-3 text-xs text-center cursor-pointer m3-btn-tonal">
+              Import JSON
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+          <button id="btn-clear-all" type="button" class="w-full py-2.5 rounded-full text-xs font-bold text-rose-600 transition active:scale-95" style="background: rgba(225, 29, 72, 0.1);">Wipe All Saved Accounts</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Expressive Floating Action Button -->
+  <button id="fab-add-account" type="button" class="m3-fab" aria-label="Add Account">
+    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+      <path d="M12 5v14M5 12h14"/>
+    </svg>
+  </button>
+
+  <!-- Material 3 Expressive Floating Bottom Navigation Bar (LastWave-inspired) -->
+  <nav class="m3-nav-shell" aria-label="Main Navigation">
+    <div class="m3-nav-bar">
+      <button type="button" class="m3-nav-item active" data-tab="home">
+        <div class="m3-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+        </div>
+        <span>Home</span>
+      </button>
+
+      <button type="button" class="m3-nav-item" data-tab="passwords">
+        <div class="m3-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <span>Vault</span>
+      </button>
+
+      <button type="button" class="m3-nav-item" data-tab="generator-jump">
+        <div class="m3-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 3l2.2 4.5L19 9.7l-4.5 2.2L12 16.5l-2.2-4.6L5 9.7l4.8-2.2L12 3z"/><path d="M19 16l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2z"/></svg>
+        </div>
+        <span>Generate</span>
+      </button>
+
+      <button type="button" class="m3-nav-item" data-tab="settings">
+        <div class="m3-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </div>
+        <span>Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    (() => {
+      const APP_VERSION = '2.3.0';
+      const GITHUB_REPO = 'Hamzacreates/KeyStone';
+      const STORAGE_KEY = 'keystone_vault_v2_data';
+      const SESSION_UNLOCK_KEY = 'keystone_session_unlocked';
+      const WHATS_NEW_SEEN_KEY = 'keystone_whats_new_v23_seen';
+      const GOOGLE_USER_KEY = 'keystone_google_user_v1';
+      const GOOGLE_OAUTH_CLIENT_ID = '843313430451-kp32gkja4r9k70q4ncq0t11fegd7cae1.apps.googleusercontent.com';
+      const GOOGLE_DRIVE_SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
+
+      const PLATFORMS = [
+        { id: 'google', name: 'Google', category: 'Email & Cloud', svg: '<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>' },
+        { id: 'github', name: 'GitHub', category: 'Work & Dev', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#18181b"/><path fill="#FFFFFF" d="M12 4.5a7.5 7.5 0 0 0-2.37 14.62c.38.07.52-.16.52-.36v-1.28c-2.1.46-2.54-1.01-2.54-1.01-.34-.87-.84-1.1-.84-1.1-.68-.47.05-.46.05-.46.76.05 1.16.78 1.16.78.67 1.15 1.76.82 2.19.63.07-.49.26-.82.48-1.01-1.68-.19-3.44-.84-3.44-3.74 0-.83.3-1.5.78-2.03-.08-.19-.34-.96.07-2 0 0 .64-.2 2.08.78a7.2 7.2 0 0 1 3.78 0c1.44-.98 2.08-.78 2.08-.78.41 1.04.15 1.81.07 2 .49.53.78 1.2.78 2.03 0 2.91-1.77 3.55-3.45 3.73.27.24.51.7.51 1.41v2.09c0 .2.14.44.52.36A7.5 7.5 0 0 0 12 4.5z"/></svg>' },
+        { id: 'instagram', name: 'Instagram', category: 'Social', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#E1306C"/><circle cx="12" cy="12" r="4.4" fill="none" stroke="#FFFFFF" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.25" fill="#FFFFFF"/></svg>' },
+        { id: 'discord', name: 'Discord', category: 'Social', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#5865F2"/><path fill="#FFFFFF" d="M17.4 7.7a13 13 0 0 0-3.2-1l-.2.4a12 12 0 0 1 2.8 1.3 10.6 10.6 0 0 0-9.6 0A12 12 0 0 1 10 7.1l-.2-.4a13 13 0 0 0-3.2 1C4.6 10.7 4 13.6 4.3 16.5a13.3 13.3 0 0 0 4 2l.8-1.3c-.5-.2-.9-.4-1.3-.7l.3-.2c2.6 1.2 5.4 1.2 8 0l.3.2c-.4.3-.8.5-1.3.7l.8 1.3a13.3 13.3 0 0 0 4-2c.4-3.3-.6-6.2-2.5-8.8z"/></svg>' },
+        { id: 'spotify', name: 'Spotify', category: 'Media', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#1DB954"/><path fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" d="M7.2 9.4c3.4-1 7.3-.7 10.1.9M7.9 12.6c2.8-.8 6-.6 8.3.7M8.6 15.6c2.2-.6 4.6-.4 6.5.6"/></svg>' },
+        { id: 'steam', name: 'Steam', category: 'Gaming', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#1b2838"/><circle cx="15.2" cy="9.2" r="2.8" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><circle cx="15.2" cy="9.2" r="1.2" fill="#FFFFFF"/><path stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" d="M4.2 13.6l5.2 2.1a2.6 2.6 0 1 0 2.9-3.6l2.4-3.1"/></svg>' },
+        { id: 'apple', name: 'Apple ID', category: 'Email & Cloud', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#27272a"/><path fill="#FFFFFF" d="M15.4 6.3c0 .9-.3 1.7-.9 2.3-.6.6-1.5 1.1-2.3 1-.1-.8.3-1.7.8-2.3.6-.6 1.6-1.1 2.4-1zm2.9 11.2c-.4.9-.6 1.3-1.1 2.1-.7 1.1-1.7 2.5-3 2.5-1.1 0-1.4-.7-2.9-.7-1.5 0-1.8.7-2.9.7-1.3 0-2.2-1.3-2.9-2.4-2-3.1-2.2-6.8-1-8.7.9-1.4 2.2-2.2 3.5-2.2 1.3 0 2.1.7 3.2.7 1 0 1.7-.7 3.1-.7 1.1 0 2.3.6 3.2 1.6-2.8 1.5-2.4 5.6.8 6.3z"/></svg>' },
+        { id: 'bank', name: 'Banking', category: 'Finance', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8"/><path d="M3 20h18"/></svg>' }
+      ];
+
+      const DEFAULT_SETTINGS = {
+        vaultTitle: 'Keystone',
+        userName: '',
+        theme: 'light',
+        accent: 'blue',
+        fontStyle: 'space',
+        shapeDensity: 'balanced',
+        pinShape: 'expressive',
+        pinSize: 'standard',
+        defaultBlurPasswords: true,
+        showQuickGrid: true,
+        showStrengthBadges: true,
+        show2faBadges: true,
+        showSubtitles: true,
+        pinToTop: true
+      };
+
+      const state = {
+        vault: {
+          pinHash: null,
+          pinLength: 4,
+          pinHint: '',
+          credentials: [],
+          settings: { ...DEFAULT_SETTINGS }
+        },
+        googleAuth: {
+          signedIn: false,
+          email: '',
+          name: '',
+          picture: '',
+          accessToken: '',
+          lastSyncedAt: null
+        },
+        activeTab: 'home',
+        wizardStep: 1,
+        activeCategory: 'All',
+        searchQuery: '',
+        revealedIds: new Set(),
+        pinBuffer: '',
+        isLocked: false
+      };
+
+      function showToast(msg) {
+        const box = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast-pill';
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => el.remove(), 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function getPlatformInfo(id) {
+        return PLATFORMS.find(p => p.id === id) || PLATFORMS[0];
+      }
+
+      function simplePinHash(pin) {
+        let h = 2166136261;
+        for (let i = 0; i < pin.length; i++) {
+          h ^= pin.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+
+      function loadVault() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state.vault.pinHash = parsed.pinHash || null;
+              state.vault.pinLength = parsed.pinLength || 4;
+              state.vault.pinHint = parsed.pinHint || '';
+              state.vault.credentials = Array.isArray(parsed.credentials) ? parsed.credentials : [];
+              state.vault.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+            }
+          }
+          state.vault.settings.theme = state.vault.settings.theme === 'dark' ? 'dark' : 'light';
+          const gRaw = localStorage.getItem(GOOGLE_USER_KEY);
+          if (gRaw) {
+            const gParsed = JSON.parse(gRaw);
+            if (gParsed && gParsed.email) {
+              state.googleAuth = { ...state.googleAuth, ...gParsed, signedIn: true };
+            }
+          }
+        } catch (_) {}
+      }
+
+      function mergeCredentialsLists(localList, remoteList) {
+        const map = new Map();
+        for (const item of (Array.isArray(localList) ? localList : [])) {
+          if (item && item.id) map.set(item.id, { ...item });
+        }
+        for (const remoteItem of (Array.isArray(remoteList) ? remoteList : [])) {
+          if (!remoteItem || !remoteItem.id) continue;
+          const existing = map.get(remoteItem.id);
+          if (!existing || (remoteItem.updatedAt || 0) >= (existing.updatedAt || 0)) {
+            map.set(remoteItem.id, { ...existing, ...remoteItem });
+          }
+        }
+        return [...map.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      }
+
+      function saveVault(notify = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.vault));
+          if (notify) showToast('Saved to device');
+          if (state.googleAuth.signedIn && state.googleAuth.accessToken) {
+            syncAndMergeGoogleDrive(false);
+          }
+        } catch (_) {
+          showToast('Storage unavailable');
+        }
+      }
+
+      function applySettingsToDOM() {
+        const s = state.vault.settings;
+        const root = document.documentElement;
+        root.setAttribute('data-theme', s.theme || 'light');
+        root.setAttribute('data-accent', s.accent || 'blue');
+        root.setAttribute('data-font', s.fontStyle || 'space');
+        root.setAttribute('data-density', s.shapeDensity || 'balanced');
+        root.setAttribute('data-pin-shape', s.pinShape || 'expressive');
+        root.setAttribute('data-pin-size', s.pinSize || 'standard');
+
+        const titleEl = document.getElementById('header-vault-title');
+        if (titleEl) {
+          const customTitle = (s.vaultTitle || 'Keystone').trim() || 'Keystone';
+          titleEl.textContent = s.userName ? `${s.userName}'s ${customTitle}` : customTitle;
+        }
+
+        const isDark = s.theme === 'dark';
+        document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+        document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+        document.getElementById('meta-theme-color').setAttribute('content', isDark ? '#000000' : '#fafbff');
+        document.getElementById('btn-header-lock').classList.toggle('hidden', !state.vault.pinHash);
+        document.getElementById('home-quick-platforms-card').classList.toggle('hidden', !s.showQuickGrid);
+      }
+
+      function updateGoogleAuthUI() {
+        const g = state.googleAuth;
+        const headerLabel = document.getElementById('header-google-label');
+        const avatarBox = document.getElementById('google-avatar-box');
+        const nameEl = document.getElementById('google-account-name');
+        const statusEl = document.getElementById('google-account-status');
+        const mainBtn = document.getElementById('btn-google-signin');
+        const syncBtn = document.getElementById('btn-google-sync-now');
+        const badgeEl = document.getElementById('vault-mode-badge');
+        const settingsSub = document.getElementById('settings-google-sub');
+        const settingsBtn = document.getElementById('btn-settings-google-action');
+        const connectedActions = document.getElementById('settings-google-connected-actions');
+
+        if (g.signedIn && g.email) {
+          headerLabel.textContent = g.name ? g.name.split(' ')[0] : g.email.split('@')[0];
+          nameEl.textContent = g.name || g.email;
+          statusEl.textContent = g.lastSyncedAt
+            ? `Synced ${new Date(g.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+            : g.email;
+          mainBtn.textContent = 'Sign out';
+          mainBtn.className = 'px-4 py-2 text-[11px] m3-btn-tonal';
+          syncBtn.classList.remove('hidden');
+          if (badgeEl) badgeEl.textContent = 'Cloud Synced';
+          if (settingsSub) settingsSub.textContent = `Signed in as ${g.email}`;
+          if (settingsBtn) settingsBtn.textContent = 'Sign out';
+          if (connectedActions) connectedActions.classList.remove('hidden');
+          if (g.picture) {
+            avatarBox.innerHTML = `<img src="${escapeHtml(g.picture)}" alt="" class="w-full h-full object-cover" />`;
+          }
+        } else {
+          headerLabel.textContent = 'Sign in';
+          nameEl.textContent = 'Google Drive Sync';
+          statusEl.textContent = 'Cross-device backup & merge';
+          mainBtn.textContent = 'Sign in';
+          mainBtn.className = 'px-4 py-2 text-[11px] m3-btn-primary';
+          syncBtn.classList.add('hidden');
+          if (badgeEl) badgeEl.textContent = 'Offline + Cloud Ready';
+          if (settingsSub) settingsSub.textContent = 'Not connected • Local vault only';
+          if (settingsBtn) settingsBtn.textContent = 'Sign in';
+          if (connectedActions) connectedActions.classList.add('hidden');
+        }
+      }
+
+      async function fetchGoogleUserProfile(accessToken) {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!res.ok) throw new Error('Profile fetch failed');
+        return res.json();
+      }
+
+      async function syncAndMergeGoogleDrive(manual = true) {
+        const token = state.googleAuth.accessToken;
+        if (!token) {
+          if (manual) initiateGoogleSignIn(true);
+          return;
+        }
+        try {
+          if (manual) showToast('Syncing with Google Drive...');
+          const listRes = await fetch(
+            "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name='keystone_vault_backup.json'&fields=files(id,name)",
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          if (listRes.status === 401 || listRes.status === 403) {
+            state.googleAuth.accessToken = '';
+            if (manual) initiateGoogleSignIn(true);
+            return;
+          }
+          if (!listRes.ok) throw new Error('Drive list failed');
+          const listData = await listRes.json();
+          const existingFile = Array.isArray(listData.files) && listData.files[0];
+
+          if (existingFile) {
+            const dlRes = await fetch(`https://www.googleapis.com/drive/v3/files/${existingFile.id}?alt=media`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (dlRes.ok) {
+              const remoteData = await dlRes.json();
+              if (remoteData && remoteData.vault && Array.isArray(remoteData.vault.credentials)) {
+                state.vault.credentials = mergeCredentialsLists(state.vault.credentials, remoteData.vault.credentials);
+                if (remoteData.vault.settings && (remoteData.updatedAt || 0) > (state.googleAuth.lastSyncedAt || 0)) {
+                  state.vault.settings = { ...DEFAULT_SETTINGS, ...remoteData.vault.settings };
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.vault));
+              }
+            }
+          }
+
+          const payload = JSON.stringify({
+            version: APP_VERSION,
+            updatedAt: Date.now(),
+            vault: state.vault
+          });
+          const metadata = {
+            name: 'keystone_vault_backup.json',
+            mimeType: 'application/json',
+            ...(existingFile ? {} : { parents: ['appDataFolder'] })
+          };
+          const boundary = 'keystone_boundary_' + Date.now();
+          const body =
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+            `--${boundary}\r\nContent-Type: application/json\r\n\r\n${payload}\r\n` +
+            `--${boundary}--`;
+
+          const uploadUrl = existingFile
+            ? `https://www.googleapis.com/upload/drive/v3/files/${existingFile.id}?uploadType=multipart`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+
+          const upRes = await fetch(uploadUrl, {
+            method: existingFile ? 'PATCH' : 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': `multipart/related; boundary=${boundary}`
+            },
+            body
+          });
+          if (!upRes.ok) throw new Error('Drive upload failed');
+
+          state.googleAuth.lastSyncedAt = Date.now();
+          localStorage.setItem(GOOGLE_USER_KEY, JSON.stringify({
+            email: state.googleAuth.email,
+            name: state.googleAuth.name,
+            picture: state.googleAuth.picture,
+            lastSyncedAt: state.googleAuth.lastSyncedAt
+          }));
+          updateGoogleAuthUI();
+          applySettingsToDOM();
+          renderHome();
+          renderPasswords();
+          if (manual) showToast('Synced & merged with Drive');
+        } catch (_) {
+          if (manual) initiateGoogleSignIn(true);
+        }
+      }
+
+      function initiateGoogleSignIn(autoSyncAfter = true) {
+        if (navigator.onLine === false) {
+          showToast('Connect to the internet to sign in');
+          return;
+        }
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          showToast('Google Sign-In is still loading...');
+          return;
+        }
+        const tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_OAUTH_CLIENT_ID,
+          scope: GOOGLE_DRIVE_SCOPES,
+          prompt: state.googleAuth.email ? '' : 'select_account',
+          callback: async (tokenResponse) => {
+            if (tokenResponse.error || !tokenResponse.access_token) {
+              showToast('Sign-in cancelled');
+              return;
+            }
+            try {
+              const profile = await fetchGoogleUserProfile(tokenResponse.access_token);
+              state.googleAuth = {
+                signedIn: true,
+                email: profile.email || state.googleAuth.email || '',
+                name: profile.name || profile.email || 'Google User',
+                picture: profile.picture || '',
+                accessToken: tokenResponse.access_token,
+                lastSyncedAt: Date.now()
+              };
+              localStorage.setItem(GOOGLE_USER_KEY, JSON.stringify({
+                email: state.googleAuth.email,
+                name: state.googleAuth.name,
+                picture: state.googleAuth.picture,
+                lastSyncedAt: state.googleAuth.lastSyncedAt
+              }));
+              updateGoogleAuthUI();
+              showToast(`Signed in as ${state.googleAuth.email}`);
+              if (autoSyncAfter) await syncAndMergeGoogleDrive(false);
+            } catch (_) {
+              showToast('Could not verify Google account');
+            }
+          }
+        });
+        tokenClient.requestAccessToken({ prompt: state.googleAuth.email ? '' : 'select_account' });
+      }
+
+      function signOutGoogle() {
+        const token = state.googleAuth.accessToken;
+        if (token && window.google && google.accounts && google.accounts.oauth2) {
+          try { google.accounts.oauth2.revoke(token, () => {}); } catch (_) {}
+        }
+        state.googleAuth = { signedIn: false, email: '', name: '', picture: '', accessToken: '', lastSyncedAt: null };
+        localStorage.removeItem(GOOGLE_USER_KEY);
+        updateGoogleAuthUI();
+        showToast('Signed out');
+      }
+
+      // GitHub Update Checker & Installer
+      let updateTimer = null;
+      let pendingUpdate = null;
+      let isUpdating = false;
+
+      function runProgress(durationMs, fromPct, toPct, stageFn, onDone) {
+        if (updateTimer) clearInterval(updateTimer);
+        const box = document.getElementById('update-loading-box');
+        const stageEl = document.getElementById('update-loading-stage');
+        const pctEl = document.getElementById('update-loading-percent');
+        const barEl = document.getElementById('update-progress-bar');
+        if (box) box.classList.remove('hidden');
+        const start = Date.now();
+        updateTimer = setInterval(() => {
+          const ratio = Math.min(1, (Date.now() - start) / durationMs);
+          const eased = 1 - Math.pow(1 - ratio, 2);
+          const pct = Math.round(fromPct + (toPct - fromPct) * eased);
+          if (barEl) barEl.style.width = `${pct}%`;
+          if (pctEl) pctEl.textContent = `${pct}%`;
+          if (stageEl && typeof stageFn === 'function') stageEl.textContent = stageFn(pct);
+          if (ratio >= 1) {
+            clearInterval(updateTimer);
+            updateTimer = null;
+            if (typeof onDone === 'function') onDone();
+          }
+        }, 65);
+      }
+
+      function compareSemver(a, b) {
+        const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+        const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+          const d = (pa[i] || 0) - (pb[i] || 0);
+          if (d !== 0) return d;
+        }
+        return 0;
+      }
+
+      async function checkForGitHubUpdates(manual = false) {
+        if (isUpdating) return;
+        if (navigator.onLine === false) {
+          document.getElementById('update-check-message').textContent = 'Offline — connect to internet to check updates.';
+          if (manual) showToast('You are offline');
+          return;
+        }
+        isUpdating = true;
+        document.getElementById('update-status-badge').textContent = 'Checking...';
+        let foundVersion = '';
+        let releaseObj = null;
+
+        const apiPromise = (async () => {
+          try {
+            const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+              headers: { Accept: 'application/vnd.github+json' }
+            });
+            if (res.ok) {
+              releaseObj = await res.json();
+              const match = String(releaseObj.tag_name || releaseObj.name || '').match(/v?\d+\.\d+(?:\.\d+)?/i);
+              if (match) foundVersion = match[0].replace(/^v/i, '');
+            }
+          } catch (_) {}
+        })();
+
+        await new Promise(resolve => runProgress(1400, 0, 100, p => p < 55 ? 'Connecting to GitHub...' : 'Checking release version...', resolve));
+        await apiPromise;
+        document.getElementById('update-loading-box').classList.add('hidden');
+        isUpdating = false;
+
+        if (foundVersion && compareSemver(foundVersion, APP_VERSION) > 0) {
+          pendingUpdate = { version: foundVersion, release: releaseObj };
+          document.getElementById('update-status-badge').textContent = `v${foundVersion} Ready`;
+          document.getElementById('btn-install-update').classList.remove('hidden');
+          document.getElementById('btn-install-update').textContent = `Download & Install v${foundVersion}`;
+          document.getElementById('update-banner-detail').textContent = `Version ${foundVersion} is ready to install.`;
+          document.getElementById('update-available-banner').classList.remove('hidden');
+          document.getElementById('update-check-message').textContent = `Update v${foundVersion} available.`;
+          if (manual) showToast(`Update v${foundVersion} ready`);
+        } else {
+          pendingUpdate = null;
+          document.getElementById('update-status-badge').textContent = `v${APP_VERSION} Latest`;
+          document.getElementById('btn-install-update').classList.add('hidden');
+          document.getElementById('update-available-banner').classList.add('hidden');
+          document.getElementById('update-check-message').textContent = `You are on the latest version (v${APP_VERSION}).`;
+          if (manual) showToast(`Up to date (v${APP_VERSION})`);
+        }
+      }
+
+      async function downloadAndInstallUpdate() {
+        if (!pendingUpdate || isUpdating) return;
+        isUpdating = true;
+        const ver = pendingUpdate.version;
+        const installBtn = document.getElementById('btn-install-update');
+        installBtn.disabled = true;
+        installBtn.textContent = 'Installing...';
+
+        await new Promise(resolve => runProgress(1000, 5, 65, p => `Downloading v${ver} (${p}%)...`, resolve));
+
+        let htmlBundle = '';
+        for (const url of [
+          `https://raw.githubusercontent.com/${GITHUB_REPO}/v${ver}/index.html`,
+          `https://raw.githubusercontent.com/${GITHUB_REPO}/main/index.html`
+        ]) {
+          try {
+            const r = await fetch(url, { cache: 'no-store' });
+            if (r.ok) {
+              const txt = await r.text();
+              if (/<html[\s>]/i.test(txt)) { htmlBundle = txt; break; }
+            }
+          } catch (_) {}
+        }
+
+        await new Promise(resolve => runProgress(800, 65, 100, () => 'Applying update...', resolve));
+        document.getElementById('update-loading-box').classList.add('hidden');
+        installBtn.disabled = false;
+        isUpdating = false;
+
+        if (htmlBundle) {
+          try {
+            const doc = new DOMParser().parseFromString(htmlBundle, 'text/html');
+            if (doc && doc.body) {
+              document.body.replaceWith(document.importNode(doc.body, true));
+              for (const s of [...document.body.querySelectorAll('script')]) {
+                const ns = document.createElement('script');
+                for (const a of s.attributes) ns.setAttribute(a.name, a.value);
+                ns.textContent = s.textContent;
+                s.replaceWith(ns);
+              }
+              return;
+            }
+          } catch (_) {}
+        }
+
+        pendingUpdate = null;
+        installBtn.classList.add('hidden');
+        document.getElementById('update-available-banner').classList.add('hidden');
+        document.getElementById('update-status-badge').textContent = `v${ver} Installed`;
+        document.getElementById('update-check-message').textContent = `Update v${ver} installed.`;
+        showToast(`v${ver} installed`);
+      }
+
+      function evaluatePasswordStrength(pw) {
+        if (!pw) return { score: 0, label: 'Weak', color: '#dc2626' };
+        let score = 0;
+        if (pw.length >= 8) score += 25;
+        if (pw.length >= 12) score += 20;
+        if (/[A-Z]/.test(pw)) score += 15;
+        if (/[a-z]/.test(pw)) score += 15;
+        if (/[0-9]/.test(pw)) score += 12;
+        if (/[^A-Za-z0-9]/.test(pw)) score += 13;
+        score = Math.min(100, score);
+        if (score < 45) return { score, label: 'Weak', color: '#dc2626' };
+        if (score < 75) return { score, label: 'Good', color: '#d97706' };
+        return { score, label: 'Strong', color: '#059669' };
+      }
+
+      function updateStrengthUI(pw) {
+        const st = evaluatePasswordStrength(pw);
+        const bar = document.getElementById('strength-bar');
+        const lbl = document.getElementById('strength-label');
+        if (bar) { bar.style.width = `${Math.max(12, st.score)}%`; bar.style.background = st.color; }
+        if (lbl) { lbl.textContent = st.label; lbl.style.color = st.color; }
+      }
+
+      function generateStrongPassword() {
+        const len = Number(document.getElementById('gen-length-slider')?.value || 16);
+        const pool = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*-_=+';
+        const arr = new Uint32Array(len);
+        crypto.getRandomValues(arr);
+        return Array.from(arr, n => pool[n % pool.length]).join('');
+      }
+
+      function renderCredentialCard(item) {
+        const s = state.vault.settings;
+        const plat = getPlatformInfo(item.platform);
+        const isRevealed = state.revealedIds.has(item.id) || !s.defaultBlurPasswords;
+        const strength = evaluatePasswordStrength(item.password);
+        const maskedPw = '••••••••••••';
+        return `
+          <div class="m3-card p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="m3-icon-tile">
+                  <span class="plat-icon-wrap">${plat.svg}</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h4 class="text-sm font-bold truncate">${escapeHtml(item.title)}</h4>
+                    ${item.pinned ? '<span class="w-2 h-2 rounded-full shrink-0" style="background: var(--md-primary);"></span>' : ''}
+                    ${s.show2faBadges && item.twoFactor ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(5,150,105,0.12); color: #059669;">2FA</span>' : ''}
+                  </div>
+                  ${s.showSubtitles ? `<p class="text-xs truncate" style="color: var(--md-on-surface-variant);">${escapeHtml(item.username || plat.name)}</p>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${s.showStrengthBadges ? `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full" style="background: ${strength.color}18; color: ${strength.color};">${strength.label}</span>` : ''}
+                <button type="button" data-action="pin" data-id="${item.id}" class="w-9 h-9 rounded-full flex items-center justify-center text-sm transition active:scale-90" style="background: var(--md-surface-container-low); color: ${item.pinned ? 'var(--md-primary)' : 'var(--md-on-surface-muted)'};">★</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl" style="background: var(--md-surface-container-low);">
+              <span class="text-xs mono-text font-semibold truncate ${isRevealed ? '' : 'secret-blur'}">${isRevealed ? escapeHtml(item.password) : maskedPw}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-action="reveal" data-id="${item.id}" class="px-2.5 py-1 rounded-full text-[11px] font-bold" style="color: var(--md-on-surface-variant);">${isRevealed ? 'Hide' : 'Show'}</button>
+                <button type="button" data-action="copy-pw" data-id="${item.id}" class="px-3 py-1 rounded-full text-[11px] m3-btn-primary">Copy</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs font-semibold pt-0.5" style="color: var(--md-on-surface-variant);">
+              <div>${item.username ? `<button type="button" data-action="copy-user" data-id="${item.id}" class="hover:underline">Copy login</button>` : ''}</div>
+              <div class="flex items-center gap-4">
+                <button type="button" data-action="edit" data-id="${item.id}" style="color: var(--md-primary);">Edit</button>
+                <button type="button" data-action="delete" data-id="${item.id}" class="text-rose-600">Delete</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderHome() {
+        const creds = state.vault.credentials;
+        const ring = document.getElementById('health-ring');
+        const scoreText = document.getElementById('health-score-text');
+        const summary = document.getElementById('home-health-summary');
+
+        document.getElementById('stat-total-count').textContent = String(creds.length);
+        document.getElementById('stat-2fa-count').textContent = String(creds.filter(c => Boolean(c.twoFactor)).length);
+        document.getElementById('stat-pinned-count').textContent = String(creds.filter(c => Boolean(c.pinned)).length);
+
+        if (!creds.length) {
+          ring.style.strokeDashoffset = '0';
+          scoreText.textContent = '100%';
+          summary.textContent = 'Your offline vault is ready. Tap + to add an account.';
+        } else {
+          const avg = Math.round(creds.reduce((acc, c) => acc + evaluatePasswordStrength(c.password).score, 0) / creds.length);
+          ring.style.strokeDashoffset = String(251.2 - (251.2 * avg) / 100);
+          scoreText.textContent = `${avg}%`;
+          summary.textContent = `${creds.length} saved account${creds.length === 1 ? '' : 's'} stored locally on this device.`;
+        }
+
+        document.getElementById('quick-platform-grid').innerHTML = PLATFORMS.map(p => `
+          <button type="button" data-quick-platform="${p.id}" class="p-3 rounded-[20px] flex flex-col items-center gap-1.5 transition active:scale-95" style="background: var(--md-surface-container-low);">
+            <span class="plat-icon-wrap">${p.svg}</span>
+            <span class="text-[10px] font-bold truncate w-full text-center">${escapeHtml(p.name)}</span>
+          </button>
+        `).join('');
+
+        const sorted = [...creds].sort((a, b) => {
+          if (state.vault.settings.pinToTop) {
+            if (a.pinned && !b.pinned) return -1;
+            if (!a.pinned && b.pinned) return 1;
+          }
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+
+        document.getElementById('home-recent-list').innerHTML = sorted.length
+          ? sorted.slice(0, 4).map(renderCredentialCard).join('')
+          : `<div class="m3-card p-7 text-center space-y-1">
+               <p class="text-sm font-bold">No Accounts Yet</p>
+               <p class="text-xs" style="color: var(--md-on-surface-variant);">Tap the floating + button to save your first login.</p>
+             </div>`;
+      }
+
+      function renderPasswords() {
+        const cats = ['All', 'Pinned', ...new Set(PLATFORMS.map(p => p.category))];
+        document.getElementById('category-pills').innerHTML = cats.map(cat => {
+          const active = state.activeCategory === cat;
+          return `<button type="button" data-cat="${escapeHtml(cat)}" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition active:scale-95" style="background: ${active ? 'var(--md-primary-container)' : 'var(--md-surface-container-low)'}; color: ${active ? 'var(--md-on-primary-container)' : 'var(--md-on-surface-variant)'};">${escapeHtml(cat)}</button>`;
+        }).join('');
+
+        const q = state.searchQuery.trim().toLowerCase();
+        let list = state.vault.credentials.filter(item => {
+          const plat = getPlatformInfo(item.platform);
+          if (state.activeCategory === 'Pinned' && !item.pinned) return false;
+          if (state.activeCategory !== 'All' && state.activeCategory !== 'Pinned' && plat.category !== state.activeCategory) return false;
+          if (!q) return true;
+          return [item.title, item.username, plat.name, item.notes].some(v => String(v || '').toLowerCase().includes(q));
+        });
+        if (state.vault.settings.pinToTop) {
+          list.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (b.updatedAt || 0) - (a.updatedAt || 0));
+        }
+
+        document.getElementById('passwords-list').innerHTML = list.length
+          ? list.map(renderCredentialCard).join('')
+          : `<div class="m3-card p-8 text-center space-y-1">
+               <p class="text-sm font-bold">No Matching Accounts</p>
+               <p class="text-xs" style="color: var(--md-on-surface-variant);">Try another search or tap + to add one.</p>
+             </div>`;
+      }
+
+      function renderSettings() {
+        const hasPin = Boolean(state.vault.pinHash);
+        document.getElementById('pin-status-text').textContent = hasPin ? `PIN Lock Active (${state.vault.pinLength || 4} digits)` : 'PIN Lock is Off';
+        document.getElementById('btn-disable-pin').classList.toggle('hidden', !hasPin);
+        updateGoogleAuthUI();
+
+        const s = state.vault.settings;
+        const groups = [
+          {
+            title: 'Appearance & Material You',
+            items: [
+              { key: 'userName', type: 'text', label: 'Your Name', desc: 'Shown in your vault greeting' },
+              { key: 'vaultTitle', type: 'text', label: 'Vault Name', desc: 'Title in the top bar' },
+              { key: 'theme', type: 'select', label: 'Theme', desc: 'Crispy White or AMOLED Black', options: [['light', 'Crispy White'], ['dark', 'AMOLED Black']] },
+              { key: 'accent', type: 'select', label: 'Color Palette', desc: 'Material You accent color', options: [['blue', 'Pixel Blue'], ['indigo', 'Indigo'], ['emerald', 'Teal'], ['cyan', 'Cyan'], ['violet', 'Iris Violet'], ['rose', 'Rose'], ['amber', 'Amber'], ['slate', 'Monochrome']] },
+              { key: 'fontStyle', type: 'select', label: 'Typography', desc: 'App font family', options: [['space', 'Space Grotesk'], ['inter', 'Inter Clean'], ['mono', 'JetBrains Mono']] },
+              { key: 'shapeDensity', type: 'select', label: 'Corner Geometry', desc: 'Overall card roundness', options: [['sharp', 'Pixel Sharp'], ['balanced', 'Balanced M3'], ['pill', 'Soft Pill']] }
+            ]
+          },
+          {
+            title: 'Vault & Privacy',
+            items: [
+              { key: 'defaultBlurPasswords', type: 'toggle', label: 'Mask Passwords', desc: 'Hide passwords until revealed' },
+              { key: 'showQuickGrid', type: 'toggle', label: 'Quick Add Shortcuts', desc: 'Show app tiles on Home' },
+              { key: 'showStrengthBadges', type: 'toggle', label: 'Strength Badges', desc: 'Show password strength pills' },
+              { key: 'show2faBadges', type: 'toggle', label: '2FA Badges', desc: 'Highlight accounts with 2FA' },
+              { key: 'pinToTop', type: 'toggle', label: 'Pin Favorites', desc: 'Keep starred items at the top' }
+            ]
+          },
+          {
+            title: 'Keypad Shape',
+            items: [
+              { key: 'pinShape', type: 'select', label: 'Key Shape', desc: 'Shape of PIN lock keys', options: [['expressive', 'Expressive'], ['circle', 'Circle'], ['squircle', 'Squircle']] },
+              { key: 'pinSize', type: 'select', label: 'Key Size', desc: 'Touch target size', options: [['compact', 'Compact'], ['standard', 'Standard'], ['large', 'Large']] }
+            ]
+          }
+        ];
+
+        document.getElementById('settings-groups-container').innerHTML = groups.map(g => `
+          <div class="m3-card p-4 divide-y" style="border-color: var(--md-outline);">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider pb-2.5" style="color: var(--md-on-surface-variant);">${g.title}</h3>
+            ${g.items.map(item => {
+              let ctrl = '';
+              if (item.type === 'toggle') {
+                ctrl = `<button type="button" data-setting-toggle="${item.key}" class="m3-switch ${s[item.key] ? 'on' : ''}" aria-label="${item.label}"></button>`;
+              } else if (item.type === 'select') {
+                ctrl = `<select data-setting-select="${item.key}" class="px-3 py-2 rounded-full text-xs font-bold outline-none" style="background: var(--md-surface-container-low); color: var(--md-on-surface);">${item.options.map(([v, l]) => `<option value="${v}" ${s[item.key] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+              } else if (item.type === 'text') {
+                ctrl = `<input type="text" maxlength="20" value="${escapeHtml(s[item.key] || 'Keystone')}" data-setting-text="${item.key}" class="w-28 px-3 py-1.5 rounded-full text-xs font-bold outline-none text-right" style="background: var(--md-surface-container-low); color: var(--md-on-surface);" />`;
+              }
+              return `
+                <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3" style="border-color: var(--md-outline);">
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold">${item.label}</p>
+                    <p class="text-[11px]" style="color: var(--md-on-surface-variant);">${item.desc}</p>
+                  </div>
+                  <div class="shrink-0">${ctrl}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `).join('');
+      }
+
+      function renderWizardPlatformChips() {
+        const selected = document.getElementById('cred-platform').value || 'google';
+        document.getElementById('wizard-platform-chips').innerHTML = PLATFORMS.map(p => {
+          const isSel = p.id === selected;
+          return `
+            <button type="button" data-wiz-plat="${p.id}" class="p-3 rounded-[20px] flex flex-col items-center gap-1.5 transition active:scale-95" style="background: ${isSel ? 'var(--md-primary-container)' : 'var(--md-surface-container-low)'}; border: 2px solid ${isSel ? 'var(--md-primary)' : 'transparent'};">
+              <span class="plat-icon-wrap">${p.svg}</span>
+              <span class="text-[10px] font-bold truncate w-full text-center">${escapeHtml(p.name)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function setWizardStep(step) {
+        state.wizardStep = step;
+        const headings = { 1: 'Choose App or Service', 2: 'Your Email or Login', 3: 'Create or Enter Password', 4: 'Optional 2FA & Save' };
+        document.getElementById('wizard-step-badge').textContent = `Step ${step} of 4`;
+        document.getElementById('form-heading').textContent = document.getElementById('cred-id').value ? `Edit • ${headings[step]}` : headings[step];
+        for (let i = 1; i <= 4; i++) {
+          document.getElementById(`wizard-step-${i}`).classList.toggle('hidden', i !== step);
+          document.getElementById(`wiz-prog-${i}`).style.background = i <= step ? 'var(--md-primary)' : 'var(--md-surface-container-high)';
+        }
+      }
+
+      function renderPinDots() {
+        const len = state.vault.pinLength || 4;
+        let html = '';
+        for (let i = 0; i < len; i++) {
+          const filled = i < state.pinBuffer.length;
+          html += `<div class="pixel-slot ${filled ? 'filled' : ''}"><span class="w-3.5 h-3.5 rounded-full" style="background:${filled ? 'var(--md-primary)' : 'transparent'}; border:2px solid ${filled ? 'var(--md-primary)' : 'var(--md-on-surface-muted)'};"></span></div>`;
+        }
+        document.getElementById('pin-unlock-dots').innerHTML = html;
+      }
+
+      function switchTab(tab) {
+        if (tab === 'generator-jump') {
+          resetCredentialForm();
+          switchTab('add');
+          setWizardStep(3);
+          const pw = generateStrongPassword();
+          document.getElementById('cred-password').value = pw;
+          updateStrengthUI(pw);
+          return;
+        }
+        state.activeTab = tab;
+        document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+        document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+        const titles = { home: 'Home', passwords: 'Vault', add: document.getElementById('cred-id').value ? 'Edit Account' : 'Add Account', settings: 'Settings' };
+        document.getElementById('header-view-subtitle').textContent = titles[tab] || 'Keystone';
+
+        document.querySelectorAll('.m3-nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+        document.getElementById('fab-add-account').classList.toggle('hidden', tab === 'add');
+
+        if (tab === 'home') renderHome();
+        if (tab === 'passwords') renderPasswords();
+        if (tab === 'add') renderWizardPlatformChips();
+        if (tab === 'settings') renderSettings();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      function resetCredentialForm() {
+        document.getElementById('credential-form').reset();
+        document.getElementById('cred-id').value = '';
+        document.getElementById('cred-platform').value = 'google';
+        document.getElementById('btn-cancel-edit').classList.add('hidden');
+        updateStrengthUI('');
+        setWizardStep(1);
+        renderWizardPlatformChips();
+      }
+
+      function openEditCredential(id) {
+        const item = state.vault.credentials.find(c => c.id === id);
+        if (!item) return;
+        document.getElementById('cred-id').value = item.id;
+        document.getElementById('cred-platform').value = item.platform || 'google';
+        document.getElementById('cred-title').value = item.title || '';
+        document.getElementById('cred-username').value = item.username || '';
+        document.getElementById('cred-password').value = item.password || '';
+        document.getElementById('cred-2fa').value = item.twoFactor || '';
+        document.getElementById('cred-notes').value = item.notes || '';
+        document.getElementById('cred-pinned').checked = Boolean(item.pinned);
+        document.getElementById('btn-cancel-edit').classList.remove('hidden');
+        updateStrengthUI(item.password || '');
+        setWizardStep(1);
+        switchTab('add');
+      }
+
+      function handleCardAction(e) {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const item = state.vault.credentials.find(c => c.id === id);
+        if (!item) return;
+
+        if (action === 'reveal') {
+          if (state.revealedIds.has(id)) state.revealedIds.delete(id);
+          else state.revealedIds.add(id);
+          renderHome();
+          renderPasswords();
+        } else if (action === 'copy-pw') {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(item.password).catch(() => {});
+          }
+          showToast('Password copied');
+        } else if (action === 'copy-user') {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(item.username).catch(() => {});
+          }
+          showToast('Login copied');
+        } else if (action === 'pin') {
+          item.pinned = !item.pinned;
+          item.updatedAt = Date.now();
+          saveVault(false);
+          renderHome();
+          renderPasswords();
+        } else if (action === 'edit') {
+          openEditCredential(id);
+        } else if (action === 'delete') {
+          state.vault.credentials = state.vault.credentials.filter(c => c.id !== id);
+          saveVault(true);
+          renderHome();
+          renderPasswords();
+        }
+      }
+
+      const ONBOARDING_SEEN_KEY = 'keystone_onboarding_v23_seen';
+      function setOnboardingStep(step) {
+        for (let i = 1; i <= 4; i++) {
+          document.getElementById(`ob-step-${i}`).classList.toggle('hidden', i !== step);
+          const dot = document.getElementById(`ob-dot-${i}`);
+          if (dot) {
+            dot.style.width = i === step ? '28px' : '8px';
+            dot.style.background = i <= step ? 'var(--md-primary)' : 'var(--md-surface-container-high)';
+          }
+        }
+      }
+
+      function bindEvents() {
+        document.getElementById('btn-ob-next-1').addEventListener('click', () => setOnboardingStep(2));
+        document.getElementById('btn-ob-back-2').addEventListener('click', () => setOnboardingStep(1));
+        document.getElementById('btn-ob-next-2').addEventListener('click', () => {
+          const nameVal = document.getElementById('ob-name-input').value.trim();
+          if (nameVal) {
+            state.vault.settings.userName = nameVal;
+            saveVault(false);
+            applySettingsToDOM();
+          }
+          setOnboardingStep(3);
+        });
+        document.getElementById('btn-ob-skip-3').addEventListener('click', () => setOnboardingStep(4));
+        document.getElementById('btn-ob-next-3').addEventListener('click', () => {
+          const pin = document.getElementById('ob-pin-input').value.trim();
+          if (pin && !/^\d{4,8}$/.test(pin)) {
+            showToast('Enter 4 to 8 digits or tap Skip');
+            return;
+          }
+          if (pin) {
+            state.vault.pinHash = simplePinHash(pin);
+            state.vault.pinLength = pin.length;
+            sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+            saveVault(false);
+            applySettingsToDOM();
+          }
+          setOnboardingStep(4);
+        });
+        document.getElementById('btn-ob-google').addEventListener('click', () => initiateGoogleSignIn(true));
+        document.getElementById('btn-ob-finish').addEventListener('click', () => {
+          localStorage.setItem(ONBOARDING_SEEN_KEY, '1');
+          localStorage.setItem(WHATS_NEW_SEEN_KEY, '1');
+          const ob = document.getElementById('screen-onboarding');
+          ob.classList.add('hidden');
+          ob.classList.remove('flex');
+          renderSettings();
+          showToast('Welcome to Keystone!');
+        });
+
+        document.querySelectorAll('.m3-nav-item').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+        document.getElementById('fab-add-account').addEventListener('click', () => {
+          resetCredentialForm();
+          switchTab('add');
+        });
+
+        document.getElementById('btn-dismiss-whats-new').addEventListener('click', () => {
+          localStorage.setItem(WHATS_NEW_SEEN_KEY, '1');
+          const m = document.getElementById('modal-whats-new');
+          m.classList.add('hidden');
+          m.classList.remove('flex');
+        });
+
+        document.getElementById('btn-header-google').addEventListener('click', () => state.googleAuth.signedIn ? switchTab('settings') : initiateGoogleSignIn(true));
+        document.getElementById('btn-google-signin').addEventListener('click', () => state.googleAuth.signedIn ? signOutGoogle() : initiateGoogleSignIn(true));
+        document.getElementById('btn-google-sync-now').addEventListener('click', () => syncAndMergeGoogleDrive(true));
+        document.getElementById('btn-settings-google-action').addEventListener('click', () => state.googleAuth.signedIn ? signOutGoogle() : initiateGoogleSignIn(true));
+        document.getElementById('btn-cloud-backup-push').addEventListener('click', () => syncAndMergeGoogleDrive(true));
+        document.getElementById('btn-cloud-backup-pull').addEventListener('click', () => syncAndMergeGoogleDrive(true));
+
+        document.getElementById('btn-check-updates').addEventListener('click', () => checkForGitHubUpdates(true));
+        document.getElementById('btn-install-update').addEventListener('click', downloadAndInstallUpdate);
+        document.getElementById('btn-banner-install-update').addEventListener('click', () => { switchTab('settings'); downloadAndInstallUpdate(); });
+
+        document.getElementById('btn-header-theme').addEventListener('click', () => {
+          state.vault.settings.theme = state.vault.settings.theme === 'dark' ? 'light' : 'dark';
+          saveVault(false);
+          applySettingsToDOM();
+          if (state.activeTab === 'settings') renderSettings();
+        });
+
+        document.getElementById('btn-header-lock').addEventListener('click', () => {
+          if (!state.vault.pinHash) return;
+          sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+          state.isLocked = true;
+          state.pinBuffer = '';
+          renderPinDots();
+          const ov = document.getElementById('screen-pin-unlock');
+          ov.classList.remove('hidden');
+          ov.classList.add('flex');
+        });
+
+        document.getElementById('btn-home-add').addEventListener('click', () => { resetCredentialForm(); switchTab('add'); });
+        document.getElementById('btn-home-see-all').addEventListener('click', () => switchTab('passwords'));
+        document.getElementById('btn-home-export').addEventListener('click', () => document.getElementById('btn-export-json').click());
+
+        document.getElementById('quick-platform-grid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-quick-platform]');
+          if (!btn) return;
+          const plat = getPlatformInfo(btn.dataset.quickPlatform);
+          resetCredentialForm();
+          document.getElementById('cred-platform').value = plat.id;
+          document.getElementById('cred-title').value = plat.name;
+          renderWizardPlatformChips();
+          switchTab('add');
+          setWizardStep(2);
+        });
+
+        document.getElementById('home-recent-list').addEventListener('click', handleCardAction);
+        document.getElementById('passwords-list').addEventListener('click', handleCardAction);
+        document.getElementById('search-input').addEventListener('input', (e) => { state.searchQuery = e.target.value; renderPasswords(); });
+        document.getElementById('category-pills').addEventListener('click', (e) => {
+          const p = e.target.closest('[data-cat]');
+          if (p) { state.activeCategory = p.dataset.cat; renderPasswords(); }
+        });
+
+        document.getElementById('wizard-platform-chips').addEventListener('click', (e) => {
+          const chip = e.target.closest('[data-wiz-plat]');
+          if (!chip) return;
+          const plat = getPlatformInfo(chip.dataset.wizPlat);
+          document.getElementById('cred-platform').value = plat.id;
+          const titleInp = document.getElementById('cred-title');
+          if (!titleInp.value.trim() || PLATFORMS.some(p => p.name === titleInp.value.trim())) titleInp.value = plat.name;
+          renderWizardPlatformChips();
+        });
+
+        document.getElementById('btn-wiz-next-1').addEventListener('click', () => {
+          if (!document.getElementById('cred-title').value.trim()) {
+            document.getElementById('cred-title').value = getPlatformInfo(document.getElementById('cred-platform').value).name;
+          }
+          setWizardStep(2);
+        });
+        document.getElementById('btn-wiz-back-2').addEventListener('click', () => setWizardStep(1));
+        document.getElementById('btn-wiz-next-2').addEventListener('click', () => setWizardStep(3));
+        document.getElementById('btn-wiz-back-3').addEventListener('click', () => setWizardStep(2));
+        document.getElementById('btn-wiz-next-3').addEventListener('click', () => {
+          if (!document.getElementById('cred-password').value) { showToast('Enter or generate a password'); return; }
+          setWizardStep(4);
+        });
+        document.getElementById('btn-wiz-back-4').addEventListener('click', () => setWizardStep(3));
+        document.getElementById('cred-password').addEventListener('input', (e) => updateStrengthUI(e.target.value));
+        document.getElementById('btn-toggle-form-pw').addEventListener('click', () => {
+          const inp = document.getElementById('cred-password');
+          const hide = inp.type === 'text';
+          inp.type = hide ? 'password' : 'text';
+          document.getElementById('btn-toggle-form-pw').textContent = hide ? 'Show' : 'Hide';
+        });
+        document.getElementById('btn-generate-pw').addEventListener('click', () => {
+          const pw = generateStrongPassword();
+          document.getElementById('cred-password').value = pw;
+          document.getElementById('cred-password').type = 'text';
+          document.getElementById('btn-toggle-form-pw').textContent = 'Hide';
+          updateStrengthUI(pw);
+        });
+        document.getElementById('gen-length-slider').addEventListener('input', (e) => {
+          document.getElementById('gen-length-val').textContent = e.target.value;
+        });
+        document.getElementById('btn-cancel-edit').addEventListener('click', () => { resetCredentialForm(); switchTab('passwords'); });
+
+        document.getElementById('credential-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pwVal = document.getElementById('cred-password').value;
+          if (!pwVal) { setWizardStep(3); showToast('Please enter a password'); return; }
+          const idVal = document.getElementById('cred-id').value;
+          const plat = getPlatformInfo(document.getElementById('cred-platform').value);
+          const record = {
+            id: idVal || `cred_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            platform: plat.id,
+            title: document.getElementById('cred-title').value.trim() || plat.name,
+            username: document.getElementById('cred-username').value.trim(),
+            password: pwVal,
+            twoFactor: document.getElementById('cred-2fa').value.trim(),
+            notes: document.getElementById('cred-notes').value.trim(),
+            pinned: document.getElementById('cred-pinned').checked,
+            updatedAt: Date.now()
+          };
+          if (idVal) {
+            const idx = state.vault.credentials.findIndex(c => c.id === idVal);
+            if (idx !== -1) state.vault.credentials[idx] = record;
+          } else {
+            state.vault.credentials.unshift(record);
+          }
+          saveVault(true);
+          resetCredentialForm();
+          switchTab('passwords');
+        });
+
+        document.getElementById('btn-setup-pin').addEventListener('click', () => document.getElementById('pin-setup-box').classList.remove('hidden'));
+        document.getElementById('btn-cancel-pin-box').addEventListener('click', () => document.getElementById('pin-setup-box').classList.add('hidden'));
+        document.getElementById('btn-save-new-pin').addEventListener('click', () => {
+          const pin = document.getElementById('new-pin-input').value.trim();
+          if (!/^\d{4,8}$/.test(pin)) { showToast('Enter 4 to 8 digits'); return; }
+          state.vault.pinHash = simplePinHash(pin);
+          state.vault.pinLength = pin.length;
+          state.vault.pinHint = document.getElementById('new-pin-hint').value.trim().toLowerCase();
+          sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+          saveVault(true);
+          applySettingsToDOM();
+          renderSettings();
+          document.getElementById('pin-setup-box').classList.add('hidden');
+        });
+        document.getElementById('btn-disable-pin').addEventListener('click', () => {
+          state.vault.pinHash = null;
+          saveVault(true);
+          applySettingsToDOM();
+          renderSettings();
+        });
+
+        document.getElementById('pin-unlock-keypad').addEventListener('click', (e) => {
+          const dBtn = e.target.closest('[data-pin-digit]');
+          if (!dBtn) return;
+          const len = state.vault.pinLength || 4;
+          if (state.pinBuffer.length >= len) return;
+          state.pinBuffer += dBtn.dataset.pinDigit;
+          renderPinDots();
+          if (state.pinBuffer.length === len) {
+            if (simplePinHash(state.pinBuffer) === state.vault.pinHash) {
+              sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+              state.isLocked = false;
+              state.pinBuffer = '';
+              const ov = document.getElementById('screen-pin-unlock');
+              ov.classList.add('hidden');
+              ov.classList.remove('flex');
+            } else {
+              document.getElementById('pin-unlock-dots').classList.add('pin-shake');
+              setTimeout(() => document.getElementById('pin-unlock-dots').classList.remove('pin-shake'), 320);
+              document.getElementById('pin-unlock-error').textContent = 'Incorrect PIN';
+              state.pinBuffer = '';
+              renderPinDots();
+            }
+          }
+        });
+
+        document.getElementById('btn-pin-backspace').addEventListener('click', () => { state.pinBuffer = state.pinBuffer.slice(0, -1); renderPinDots(); });
+        document.getElementById('btn-pin-clear-all').addEventListener('click', () => { state.pinBuffer = ''; renderPinDots(); });
+        document.getElementById('btn-pin-shape-cycle').addEventListener('click', () => {
+          const order = ['expressive', 'circle', 'squircle'];
+          state.vault.settings.pinShape = order[(order.indexOf(state.vault.settings.pinShape || 'expressive') + 1) % order.length];
+          saveVault(false);
+          applySettingsToDOM();
+        });
+        document.getElementById('btn-pin-forgot').addEventListener('click', () => showToast('Restore via backup file or recovery word'));
+
+        document.getElementById('settings-groups-container').addEventListener('click', (e) => {
+          const tgl = e.target.closest('[data-setting-toggle]');
+          if (!tgl) return;
+          const k = tgl.dataset.settingToggle;
+          state.vault.settings[k] = !state.vault.settings[k];
+          saveVault(false);
+          applySettingsToDOM();
+          renderSettings();
+        });
+
+        document.getElementById('settings-groups-container').addEventListener('change', (e) => {
+          const sel = e.target.closest('[data-setting-select]');
+          if (!sel) return;
+          state.vault.settings[sel.dataset.settingSelect] = sel.value;
+          saveVault(false);
+          applySettingsToDOM();
+          renderSettings();
+        });
+
+        document.getElementById('settings-groups-container').addEventListener('input', (e) => {
+          const txt = e.target.closest('[data-setting-text]');
+          if (txt) {
+            state.vault.settings[txt.dataset.settingText] = txt.value;
+            saveVault(false);
+            applySettingsToDOM();
+          }
+        });
+
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state.vault, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `keystone-v2.3-vault-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup exported');
+        });
+
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(String(reader.result || '{}'));
+              if (Array.isArray(data.credentials)) {
+                state.vault.credentials = mergeCredentialsLists(state.vault.credentials, data.credentials);
+                if (data.settings) state.vault.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+                saveVault(true);
+                applySettingsToDOM();
+                renderHome();
+                renderPasswords();
+              }
+            } catch (_) {
+              showToast('Could not read backup');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+          state.vault.credentials = [];
+          state.revealedIds.clear();
+          saveVault(true);
+          renderHome();
+          renderPasswords();
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        try {
+          loadVault();
+          applySettingsToDOM();
+          updateGoogleAuthUI();
+          renderHome();
+          renderPasswords();
+          renderSettings();
+          renderWizardPlatformChips();
+          bindEvents();
+          if (state.vault.pinHash && sessionStorage.getItem(SESSION_UNLOCK_KEY) !== '1') {
+            state.isLocked = true;
+            renderPinDots();
+            const ov = document.getElementById('screen-pin-unlock');
+            ov.classList.remove('hidden');
+            ov.classList.add('flex');
+          } else if (localStorage.getItem(ONBOARDING_SEEN_KEY) !== '1') {
+            const ob = document.getElementById('screen-onboarding');
+            ob.classList.remove('hidden');
+            ob.classList.add('flex');
+            setOnboardingStep(1);
+          }
+        } catch (err) {
+          const el = document.getElementById('fatal-error-banner');
+          if (el) {
+            el.textContent = `Keystone Recovery: ${err?.message || 'Render error'}`;
+            el.style.display = 'block';
+          }
+          const shell = document.getElementById('app-shell');
+          if (shell) shell.classList.remove('hidden');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
