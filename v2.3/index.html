@@ -1380,6 +1380,77 @@
         return res.json();
       }
 
+      function isAndroidWebViewWrapper() {
+        const ua = navigator.userAgent || '';
+        return /wv|KeystoneApp|Median|GoNative|Capacitor|Cordova/i.test(ua) ||
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches && /Android/i.test(ua));
+      }
+
+      function clearStaleOAuthHash() {
+        try {
+          if (window.location.hash && /access_token=|error=/.test(window.location.hash)) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+          }
+        } catch (_) {}
+      }
+
+      function buildGoogleImplicitAuthUrl(forceAccountSelect = false) {
+        const redirectUri = `${window.location.origin}${window.location.pathname}`;
+        const params = new URLSearchParams({
+          client_id: GOOGLE_OAUTH_CLIENT_ID,
+          redirect_uri: redirectUri,
+          response_type: 'token',
+          scope: GOOGLE_DRIVE_SCOPES,
+          include_granted_scopes: 'true',
+          state: `keystone_${Date.now()}`,
+          ...(forceAccountSelect || !state.googleAuth.email ? { prompt: 'select_account' } : {})
+        });
+        return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+      }
+
+      function consumeOAuthRedirectTokenIfPresent() {
+        try {
+          const hash = window.location.hash || '';
+          if (!hash.includes('access_token=') && !hash.includes('error=')) return false;
+          const params = new URLSearchParams(hash.replace(/^#/, ''));
+          const err = params.get('error');
+          const token = params.get('access_token');
+          clearStaleOAuthHash();
+          if (err) {
+            showToast('Google sign-in was cancelled');
+            return true;
+          }
+          if (token) {
+            (async () => {
+              try {
+                const profile = await fetchGoogleUserProfile(token);
+                state.googleAuth = {
+                  signedIn: true,
+                  email: profile.email || state.googleAuth.email || '',
+                  name: profile.name || profile.email || 'Google User',
+                  picture: profile.picture || '',
+                  accessToken: token,
+                  lastSyncedAt: Date.now()
+                };
+                localStorage.setItem(GOOGLE_USER_KEY, JSON.stringify({
+                  email: state.googleAuth.email,
+                  name: state.googleAuth.name,
+                  picture: state.googleAuth.picture,
+                  lastSyncedAt: state.googleAuth.lastSyncedAt
+                }));
+                updateGoogleAuthUI();
+                showToast(`Signed in as ${state.googleAuth.email}`);
+                await syncAndMergeGoogleDrive(false);
+              } catch (_) {
+                showToast('Could not verify Google account');
+              }
+            })();
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+
       async function syncAndMergeGoogleDrive(manual = true) {
         const token = state.googleAuth.accessToken;
         if (!token) {
@@ -1469,44 +1540,83 @@
           showToast('Connect to the internet to sign in');
           return;
         }
-        if (!window.google || !google.accounts || !google.accounts.oauth2) {
-          showToast('Google Sign-In is still loading...');
+        clearStaleOAuthHash();
+
+        // Android WebView / TWA wrappers often break during Google 2FA popups or
+        // accounts.youtube.google redirects, leaving a black screen on retry.
+        // Use a direct top-level OAuth redirect on WebView wrappers so 2FA completes cleanly.
+        if (isAndroidWebViewWrapper()) {
+          showToast('Opening Google Sign-In...');
+          window.location.assign(buildGoogleImplicitAuthUrl(true));
           return;
         }
-        const tokenClient = google.accounts.oauth2.initTokenClient({
-          client_id: GOOGLE_OAUTH_CLIENT_ID,
-          scope: GOOGLE_DRIVE_SCOPES,
-          prompt: state.googleAuth.email ? '' : 'select_account',
-          callback: async (tokenResponse) => {
-            if (tokenResponse.error || !tokenResponse.access_token) {
-              showToast('Sign-in cancelled');
-              return;
+
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          showToast('Opening Google Sign-In...');
+          window.location.assign(buildGoogleImplicitAuthUrl(true));
+          return;
+        }
+
+        let settled = false;
+        const fallbackTimer = setTimeout(() => {
+          if (settled) return;
+          // Recover if GIS popup/2FA flow hangs without calling back
+          settled = true;
+          showToast('Retrying via direct Google auth...');
+          window.location.assign(buildGoogleImplicitAuthUrl(true));
+        }, 25000);
+
+        try {
+          const tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_OAUTH_CLIENT_ID,
+            scope: GOOGLE_DRIVE_SCOPES,
+            prompt: state.googleAuth.email ? '' : 'select_account',
+            callback: async (tokenResponse) => {
+              settled = true;
+              clearTimeout(fallbackTimer);
+              if (tokenResponse.error || !tokenResponse.access_token) {
+                if (tokenResponse.error === 'popup_failed_open' || tokenResponse.error === 'access_denied') {
+                  showToast('Sign-in cancelled or blocked');
+                  return;
+                }
+                window.location.assign(buildGoogleImplicitAuthUrl(true));
+                return;
+              }
+              try {
+                const profile = await fetchGoogleUserProfile(tokenResponse.access_token);
+                state.googleAuth = {
+                  signedIn: true,
+                  email: profile.email || state.googleAuth.email || '',
+                  name: profile.name || profile.email || 'Google User',
+                  picture: profile.picture || '',
+                  accessToken: tokenResponse.access_token,
+                  lastSyncedAt: Date.now()
+                };
+                localStorage.setItem(GOOGLE_USER_KEY, JSON.stringify({
+                  email: state.googleAuth.email,
+                  name: state.googleAuth.name,
+                  picture: state.googleAuth.picture,
+                  lastSyncedAt: state.googleAuth.lastSyncedAt
+                }));
+                updateGoogleAuthUI();
+                showToast(`Signed in as ${state.googleAuth.email}`);
+                if (autoSyncAfter) await syncAndMergeGoogleDrive(false);
+              } catch (_) {
+                showToast('Could not verify Google account');
+              }
+            },
+            error_callback: () => {
+              settled = true;
+              clearTimeout(fallbackTimer);
+              window.location.assign(buildGoogleImplicitAuthUrl(true));
             }
-            try {
-              const profile = await fetchGoogleUserProfile(tokenResponse.access_token);
-              state.googleAuth = {
-                signedIn: true,
-                email: profile.email || state.googleAuth.email || '',
-                name: profile.name || profile.email || 'Google User',
-                picture: profile.picture || '',
-                accessToken: tokenResponse.access_token,
-                lastSyncedAt: Date.now()
-              };
-              localStorage.setItem(GOOGLE_USER_KEY, JSON.stringify({
-                email: state.googleAuth.email,
-                name: state.googleAuth.name,
-                picture: state.googleAuth.picture,
-                lastSyncedAt: state.googleAuth.lastSyncedAt
-              }));
-              updateGoogleAuthUI();
-              showToast(`Signed in as ${state.googleAuth.email}`);
-              if (autoSyncAfter) await syncAndMergeGoogleDrive(false);
-            } catch (_) {
-              showToast('Could not verify Google account');
-            }
-          }
-        });
-        tokenClient.requestAccessToken({ prompt: state.googleAuth.email ? '' : 'select_account' });
+          });
+          tokenClient.requestAccessToken({ prompt: state.googleAuth.email ? '' : 'select_account' });
+        } catch (_) {
+          settled = true;
+          clearTimeout(fallbackTimer);
+          window.location.assign(buildGoogleImplicitAuthUrl(true));
+        }
       }
 
       function signOutGoogle() {
@@ -2327,6 +2437,7 @@
           renderSettings();
           renderWizardPlatformChips();
           bindEvents();
+          consumeOAuthRedirectTokenIfPresent();
           if (state.vault.pinHash && sessionStorage.getItem(SESSION_UNLOCK_KEY) !== '1') {
             state.isLocked = true;
             renderPinDots();
