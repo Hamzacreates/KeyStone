@@ -1,6 +1,14 @@
 # KeyStone
 🔐 Keystone v2.3.1 — Private, Material 3 Expressive Password Vault
 
+
+
+https://github.com/user-attachments/assets/a9414244-01b5-4e17-abc9-7e8e2ef4b94b
+
+
+
+
+
 <p align="center"> <strong>Fast ⚡ • Offline-First 📴 • Material 3 Expressive 🎨 • Zero-Access Privacy 🛡️</strong> </p>
 
 Keystone is a lightweight, modern, cross-platform password and account vault designed to keep your logins, strong passwords, 2FA secrets, and recovery notes cleanly organized on your own device—with zero tracking, zero ads, and zero access to your data.
