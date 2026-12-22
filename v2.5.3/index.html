@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="blue" data-font="space" data-density="balanced" data-pin-shape="expressive" data-pin-size="standard">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta id="meta-theme-color" name="theme-color" content="#fafbff" />
+  <title>Keystone v2.5.3 — Private Password Vault</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Google+Sans+Flex:wght@400..700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  
+
+  <!-- Google Identity Services (OAuth 2.0) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>*,::before,::after{box-sizing:border-box;margin:0;padding:0;border:0 solid}button,input,select{font:inherit;color:inherit;background:transparent}button{cursor:pointer}svg,img{display:block}a{color:inherit;text-decoration:none}</style>
+  <style>
+    :root {
+      --font-sans: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --m3-emphasized: cubic-bezier(0.2, 0, 0, 1);
+      --m3-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      --md-bg: #fafbff;
+      --md-surface: #ffffff;
+      --md-surface-container-low: #f1f4fb;
+      --md-surface-container: #e8edf7;
+      --md-surface-container-high: #dde4f2;
+      --md-outline: rgba(15, 23, 42, 0.08);
+      --md-outline-strong: rgba(15, 23, 42, 0.16);
+      --md-on-surface: #0f172a;
+      --md-on-surface-variant: #475569;
+      --md-on-surface-muted: #64748b;
+      --md-nav-bg: rgba(255, 255, 255, 0.96);
+      --md-shadow-sm: 0 2px 12px rgba(15, 23, 42, 0.05);
+      --md-shadow-md: 0 12px 32px -6px rgba(15, 23, 42, 0.14);
+
+      --radius-card: 28px;
+      --radius-inner: 20px;
+      --pin-key-size: 74px;
+      --pin-key-radius: 26px;
+    }
+
+    html[data-theme="dark"] {
+      --md-bg: #000000;
+      --md-surface: #0a0a0c;
+      --md-surface-container-low: #121216;
+      --md-surface-container: #19191f;
+      --md-surface-container-high: #22222a;
+      --md-outline: rgba(255, 255, 255, 0.08);
+      --md-outline-strong: rgba(255, 255, 255, 0.16);
+      --md-on-surface: #ffffff;
+      --md-on-surface-variant: #a1a1aa;
+      --md-on-surface-muted: #71717a;
+      --md-nav-bg: rgba(12, 12, 16, 0.96);
+      --md-shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.65);
+      --md-shadow-md: 0 14px 36px -6px rgba(0, 0, 0, 0.92);
+    }
+
+    html[data-font="inter"] { --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    html[data-font="space"] { --font-sans: 'Space Grotesk', 'Inter', sans-serif; }
+    html[data-font="mono"]  { --font-sans: 'JetBrains Mono', ui-monospace, monospace; }
+
+    html[data-density="sharp"]    { --radius-card: 16px; --radius-inner: 12px; }
+    html[data-density="balanced"] { --radius-card: 28px; --radius-inner: 20px; }
+    html[data-density="pill"]     { --radius-card: 36px; --radius-inner: 26px; }
+
+    html[data-accent="blue"] {
+      --md-primary: #1a56db; --md-on-primary: #ffffff;
+      --md-primary-container: #dbeafe; --md-on-primary-container: #1e3a8a;
+      --md-secondary-container: #eff6ff; --md-on-secondary-container: #1d4ed8;
+    }
+    html[data-theme="dark"][data-accent="blue"] {
+      --md-primary: #93c5fd; --md-on-primary: #0f172a;
+      --md-primary-container: #1e3a8a; --md-on-primary-container: #dbeafe;
+      --md-secondary-container: #26334f; --md-on-secondary-container: #cbd8f5;
+    }
+
+    html[data-accent="indigo"] {
+      --md-primary: #4846c8; --md-on-primary: #ffffff;
+      --md-primary-container: #e0e0ff; --md-on-primary-container: #171560;
+      --md-secondary-container: #e6e6f7; --md-on-secondary-container: #28265c;
+    }
+    html[data-theme="dark"][data-accent="indigo"] {
+      --md-primary: #b0b2ff; --md-on-primary: #1a1861;
+      --md-primary-container: #312f96; --md-on-primary-container: #e2e2ff;
+      --md-secondary-container: #2a2a47; --md-on-secondary-container: #d6d6f5;
+    }
+
+    html[data-accent="emerald"] {
+      --md-primary: #0f766e; --md-on-primary: #ffffff;
+      --md-primary-container: #c5f2eb; --md-on-primary-container: #063834;
+      --md-secondary-container: #dcefeb; --md-on-secondary-container: #13423e;
+    }
+    html[data-theme="dark"][data-accent="emerald"] {
+      --md-primary: #66d9cb; --md-on-primary: #033733;
+      --md-primary-container: #0d544f; --md-on-primary-container: #c7f5ee;
+      --md-secondary-container: #1e3b38; --md-on-secondary-container: #c1ebe6;
+    }
+
+    html[data-accent="violet"] {
+      --md-primary: #7138d1; --md-on-primary: #ffffff;
+      --md-primary-container: #ebdfff; --md-on-primary-container: #2c0b63;
+      --md-secondary-container: #eee6f8; --md-on-secondary-container: #3c2266;
+    }
+    html[data-theme="dark"][data-accent="violet"] {
+      --md-primary: #c9abff; --md-on-primary: #2d0c66;
+      --md-primary-container: #502299; --md-on-primary-container: #eddfff;
+      --md-secondary-container: #33274a; --md-on-secondary-container: #e1d4f7;
+    }
+
+    html[data-accent="rose"] {
+      --md-primary: #be123c; --md-on-primary: #ffffff;
+      --md-primary-container: #ffd9e2; --md-on-primary-container: #57041c;
+      --md-secondary-container: #f5e4e9; --md-on-secondary-container: #592030;
+    }
+    html[data-theme="dark"][data-accent="rose"] {
+      --md-primary: #ff9fb3; --md-on-primary: #57041c;
+      --md-primary-container: #8f0f30; --md-on-primary-container: #ffdbe3;
+      --md-secondary-container: #45242d; --md-on-secondary-container: #f5cdd7;
+    }
+
+    html[data-accent="amber"] {
+      --md-primary: #b45309; --md-on-primary: #ffffff;
+      --md-primary-container: #ffe6bf; --md-on-primary-container: #471d00;
+      --md-secondary-container: #f7ebda; --md-on-secondary-container: #543114;
+    }
+    html[data-theme="dark"][data-accent="amber"] {
+      --md-primary: #ffc26e; --md-on-primary: #471e00;
+      --md-primary-container: #7d3803; --md-on-primary-container: #ffe8c7;
+      --md-secondary-container: #42301b; --md-on-secondary-container: #f5dec0;
+    }
+
+    html[data-accent="cyan"] {
+      --md-primary: #0e7490; --md-on-primary: #ffffff;
+      --md-primary-container: #cffafe; --md-on-primary-container: #083344;
+      --md-secondary-container: #e0f2fe; --md-on-secondary-container: #0c4a6e;
+    }
+    html[data-theme="dark"][data-accent="cyan"] {
+      --md-primary: #67e8f9; --md-on-primary: #083344;
+      --md-primary-container: #155e75; --md-on-primary-container: #ecfeff;
+      --md-secondary-container: #164e63; --md-on-secondary-container: #cffafe;
+    }
+
+    html[data-accent="slate"] {
+      --md-primary: #18181b; --md-on-primary: #ffffff;
+      --md-primary-container: #e4e4e7; --md-on-primary-container: #09090b;
+      --md-secondary-container: #f4f4f5; --md-on-secondary-container: #27272a;
+    }
+    html[data-theme="dark"][data-accent="slate"] {
+      --md-primary: #ffffff; --md-on-primary: #000000;
+      --md-primary-container: #27272a; --md-on-primary-container: #fafafa;
+      --md-secondary-container: #18181b; --md-on-secondary-container: #e4e4e7;
+    }
+
+    html[data-pin-size="compact"] { --pin-key-size: 64px; }
+    html[data-pin-size="large"]   { --pin-key-size: 82px; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--md-bg);
+      color: var(--md-on-surface);
+      overflow-x: hidden;
+    }
+
+    .mono-text { font-family: var(--font-mono); }
+
+    .plat-icon-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .plat-icon-wrap svg,
+    .plat-icon-wrap img { width: 22px; height: 22px; display: block; }
+
+    .m3-card {
+      background: var(--md-surface);
+      border: 1px solid var(--md-outline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--md-shadow-sm);
+    }
+
+    .m3-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .m3-sheet-backdrop.open { display: flex; }
+
+    .m3-sheet-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--md-surface);
+      border: 1px solid var(--md-outline-strong);
+      border-radius: 32px 32px 24px 24px;
+      padding: 12px 18px 22px;
+      box-shadow: var(--md-shadow-md);
+      animation: obFadeUp 0.24s var(--m3-emphasized) both;
+    }
+
+    .m3-settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline);
+      border-radius: 22px;
+      transition: transform 0.14s var(--m3-spring), background-color 0.16s ease;
+    }
+    .m3-settings-row:active { transform: scale(0.985); }
+
+    .m3-tile-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .m3-settings-row:active { transform: scale(0.985); }
+
+    .m3-hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      border-radius: var(--radius-card);
+      box-shadow: var(--md-shadow-sm);
+    }
+
+    .m3-hero-blob {
+      position: absolute;
+      width: 190px;
+      height: 190px;
+      right: -46px;
+      top: -54px;
+      border-radius: 42% 58% 63% 37% / 44% 39% 61% 56%;
+      background: var(--md-primary);
+      opacity: 0.14;
+      pointer-events: none;
+    }
+
+    .m3-icon-tile {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-inner);
+      background: var(--md-surface-container-low);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .m3-btn-primary {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      border-radius: 9999px;
+      font-weight: 700;
+      transition: transform 0.16s var(--m3-spring), opacity 0.16s ease;
+    }
+    .m3-btn-primary:active { transform: scale(0.96); }
+
+    .m3-btn-tonal {
+      background: var(--md-surface-container-low);
+      color: var(--md-on-surface);
+      border-radius: 9999px;
+      font-weight: 700;
+      transition: transform 0.16s var(--m3-spring), background-color 0.16s ease;
+    }
+    .m3-btn-tonal:active { transform: scale(0.96); }
+
+    .m3-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: var(--md-surface-container-low);
+      color: var(--md-on-surface);
+      border: 1px solid var(--md-outline);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+    .m3-input:focus { border-color: var(--md-primary); }
+
+    .m3-switch {
+      position: relative;
+      width: 46px;
+      height: 28px;
+      border-radius: 9999px;
+      background: var(--md-surface-container-high);
+      transition: background-color 0.2s var(--m3-emphasized);
+      cursor: pointer;
+    }
+    .m3-switch.on { background: var(--md-primary); }
+    .m3-switch::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #ffffff;
+      transition: transform 0.22s var(--m3-spring);
+    }
+    .m3-switch.on::after { transform: translateX(18px); }
+
+    .m3-nav-shell {
+      position: fixed;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 40;
+      width: min(376px, calc(100vw - 24px));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .m3-nav-bar {
+      flex: 1;
+      background: var(--md-nav-bg);
+      border: 1px solid var(--md-outline);
+      border-radius: 9999px;
+      box-shadow: var(--md-shadow-md);
+      height: 64px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      gap: 2px;
+    }
+
+    .m3-nav-item {
+      height: 100%;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--md-on-surface-variant);
+      cursor: pointer;
+      transition: color 0.16s ease;
+      position: relative;
+    }
+
+    .m3-nav-pill {
+      height: 48px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: background-color 0.2s var(--m3-emphasized), transform 0.22s var(--m3-spring);
+    }
+
+    .m3-nav-item svg { width: 20px; height: 20px; stroke-width: 2.1; flex-shrink: 0; }
+    .m3-nav-item.active { color: var(--md-on-primary-container); }
+    .m3-nav-item.active .m3-nav-pill {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      transform: scale(1.03);
+    }
+    .m3-nav-label { display: none; }
+    .m3-nav-item.active .m3-nav-label { display: inline; }
+    .m3-nav-item:active .m3-nav-pill { transform: scale(0.9); }
+
+    .m3-dock-fab {
+      width: 60px;
+      height: 60px;
+      border-radius: 20px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--md-shadow-md);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.22s var(--m3-spring), border-radius 0.22s var(--m3-spring);
+    }
+    .m3-dock-fab:active { transform: scale(0.92); border-radius: 26px; }
+
+    .m3-spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      border: 2.5px solid var(--md-primary-container);
+      border-top-color: var(--md-primary);
+      animation: spin360 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin360 { to { transform: rotate(360deg); } }
+
+    .m3-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--md-surface-container-high);
+      overflow: hidden;
+    }
+    .m3-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: var(--md-primary);
+      transition: width 0.2s var(--m3-emphasized);
+    }
+
+    .pixel-key {
+      width: var(--pin-key-size);
+      height: var(--pin-key-size);
+      border-radius: var(--pin-key-radius);
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline);
+      color: var(--md-on-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: var(--md-shadow-sm);
+      transition: transform 0.22s var(--m3-spring), border-radius 0.22s var(--m3-spring), background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .pixel-key:active {
+      transform: scale(0.90);
+      border-radius: 22px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      box-shadow: 0 0 0 4px var(--md-primary-container);
+    }
+    html[data-pin-shape="circle"] .pixel-key { border-radius: 9999px; }
+    html[data-pin-shape="circle"] .pixel-key:active { border-radius: 26px; }
+    html[data-pin-shape="squircle"] .pixel-key { border-radius: 24px; }
+    html[data-pin-shape="squircle"] .pixel-key:active { border-radius: 9999px; }
+    html[data-pin-shape="expressive"] .pixel-key { border-radius: 28px; }
+    html[data-pin-shape="expressive"] .pixel-key:active { border-radius: 9999px; }
+
+    @keyframes pixelMorphSlow {
+      0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); border-radius: 42% 58% 64% 36% / 44% 38% 62% 56%; }
+      33% { transform: translate(16px, -18px) rotate(12deg) scale(1.06); border-radius: 58% 42% 38% 62% / 56% 60% 40% 44%; }
+      66% { transform: translate(-12px, 14px) rotate(-8deg) scale(0.96); border-radius: 36% 64% 52% 48% / 62% 44% 56% 38%; }
+    }
+    @keyframes pixelSpinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .lock-ambience-blob {
+      position: absolute;
+      pointer-events: none;
+      filter: blur(2px);
+      animation: pixelMorphSlow 14s ease-in-out infinite;
+    }
+    .lock-ambience-scallop {
+      position: absolute;
+      pointer-events: none;
+      animation: pixelSpinSlow 36s linear infinite;
+    }
+    .lock-emblem-scallop {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 30px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      box-shadow: 0 12px 30px -8px rgba(26, 86, 219, 0.30);
+      transition: transform 0.35s var(--m3-spring);
+    }
+    .lock-emblem-scallop::before {
+      content: '';
+      position: absolute;
+      inset: -7px;
+      border-radius: 36px;
+      border: 2px dashed var(--md-primary);
+      opacity: 0.28;
+      animation: pixelSpinSlow 24s linear infinite;
+    }
+
+    .pixel-slot {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.24s var(--m3-spring);
+    }
+    .pixel-slot.filled { transform: scale(1.24); }
+
+    .secret-blur { letter-spacing: 0.14em; color: var(--md-on-surface-muted); }
+
+    #toast-container {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: calc(100% - 32px);
+      max-width: 360px;
+    }
+    .toast-pill {
+      background: var(--md-on-surface);
+      color: var(--md-bg);
+      border-radius: 9999px;
+      padding: 9px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--md-shadow-md);
+    }
+
+    @keyframes shakePin {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      50% { transform: translateX(7px); }
+      75% { transform: translateX(-4px); }
+    }
+    .pin-shake { animation: shakePin 0.3s ease; }
+
+    @keyframes obFadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes obFloat {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      50% { transform: translate(12px, -14px) rotate(6deg); }
+    }
+    .ob-fade { animation: obFadeUp 0.6s var(--m3-emphasized) both; }
+    .ob-delay-1 { animation-delay: 0.12s; }
+    .ob-delay-2 { animation-delay: 0.24s; }
+    .ob-delay-3 { animation-delay: 0.36s; }
+    .ob-shape {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0.14;
+      animation: obFloat 9s ease-in-out infinite;
+    }
+    .ob-shape-1 {
+      width: 220px; height: 220px; top: -60px; right: -50px;
+      border-radius: 38% 62% 54% 46% / 44% 38% 62% 56%;
+      background: var(--md-primary);
+    }
+    .ob-shape-2 {
+      width: 180px; height: 180px; bottom: -40px; left: -50px;
+      border-radius: 62% 38% 46% 54% / 56% 42% 58% 44%;
+      background: var(--md-primary);
+      animation-delay: -3s;
+    }
+    .ob-shape-3 {
+      width: 92px; height: 92px; top: 42%; left: 8%;
+      border-radius: 28px;
+      background: var(--md-primary);
+      opacity: 0.08;
+      animation-delay: -5s;
+    }
+
+    .view-section { animation: obFadeUp 0.24s var(--m3-emphasized) both; }
+
+    #fatal-error-banner {
+      position: fixed;
+      top: 12px; left: 12px; right: 12px;
+      z-index: 120;
+      display: none;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: #fee2e2;
+      color: #7f1d1d;
+      border: 1px solid #fca5a5;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--md-shadow-md);
+    }
+  </style><style>.absolute{position:absolute}.block{display:block}.cursor-pointer{cursor:pointer}.fixed{position:fixed}.flex{display:flex}.flex-1{flex:1}.flex-col{flex-direction:column}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1.0rem}.grid{display:grid}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.h-1\.5{height:0.375rem}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-12{height:3.0rem}.h-2{height:0.5rem}.h-20{height:5.0rem}.h-3\.5{height:0.875rem}.h-4{height:1.0rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-9{height:2.25rem}.h-full{height:100%}.inline-flex{display:inline-flex}.inset-0{inset:0}.items-center{align-items:center}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.left-3\.5{left:0.875rem}.max-h-60{max-height:15.0rem}.max-h-64{max-height:16.0rem}.max-w-\[324px\]{max-width:324px}.max-w-\[78px\]{max-width:78px}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.mb-1\.5{margin-bottom:0.375rem}.min-h-\[18px\]{min-height:18px}.min-h-\[42px\]{min-height:42px}.min-h-screen{min-height:100vh}.min-w-0{min-width:0.0rem}.mt-0\.5{margin-top:0.125rem}.mx-auto{margin-left:auto;margin-right:auto}.object-contain{object-fit:contain}.object-cover{object-fit:cover}.opacity-30{opacity:0.3}.opacity-40{opacity:0.4}.opacity-50{opacity:0.5}.opacity-75{opacity:0.75}.opacity-85{opacity:0.85}.outline-none{outline:none}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1.0rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-7{padding:1.75rem}.p-8{padding:2.0rem}.pb-0\.5{padding-bottom:0.125rem}.pb-1{padding-bottom:0.25rem}.pb-2{padding-bottom:0.5rem}.pb-32{padding-bottom:8.0rem}.pl-10{padding-left:2.5rem}.pointer-events-none{pointer-events:none}.pr-0\.5{padding-right:0.125rem}.pr-16{padding-right:4.0rem}.pt-0\.5{padding-top:0.125rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1.0rem;padding-right:1.0rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1.0rem;padding-bottom:1.0rem}.py-8{padding-top:2.0rem;padding-bottom:2.0rem}.relative{position:relative}.right-3{right:0.75rem}.rounded-2xl{border-radius:1rem}.rounded-\[16px\]{border-radius:16px}.rounded-\[20px\]{border-radius:20px}.rounded-\[28px\]{border-radius:28px}.rounded-full{border-radius:999px}.shrink-0{flex-shrink:0}.space-y-1>:not([hidden])~:not([hidden]){margin-top:0.25rem}.space-y-1\.5>:not([hidden])~:not([hidden]){margin-top:0.375rem}.space-y-2>:not([hidden])~:not([hidden]){margin-top:0.5rem}.space-y-2\.5>:not([hidden])~:not([hidden]){margin-top:0.625rem}.space-y-3>:not([hidden])~:not([hidden]){margin-top:0.75rem}.space-y-3\.5>:not([hidden])~:not([hidden]){margin-top:0.875rem}.space-y-4>:not([hidden])~:not([hidden]){margin-top:1.0rem}.space-y-5>:not([hidden])~:not([hidden]){margin-top:1.25rem}.space-y-6>:not([hidden])~:not([hidden]){margin-top:1.5rem}.sticky{position:sticky}.text-2xl{font-size:1.5rem;line-height:1.4}.text-4xl{font-size:2.25rem;line-height:1.4}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.4}.text-center{text-align:center}.text-left{text-align:left}.text-lg{font-size:1.125rem;line-height:1.4}.text-right{text-align:right}.text-rose-600{color:#e5484d}.text-sm{font-size:0.875rem;line-height:1.4}.text-xs{font-size:0.75rem;line-height:1.4}.top-0{top:0.0rem}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uppercase{text-transform:uppercase}.w-1\.5{width:0.375rem}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-12{width:3.0rem}.w-2{width:0.5rem}.w-20{width:5.0rem}.w-28{width:7.0rem}.w-3\.5{width:0.875rem}.w-32{width:8.0rem}.w-4{width:1.0rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-9{width:2.25rem}.w-full{width:100%}.z-10{z-index:10}.z-30{z-index:30}.z-50{z-index:50}.z-\[115\]{z-index:115}.z-\[70\]{z-index:70}.hidden{display:none!important}</style>
+<style>:root{--ease:cubic-bezier(.2,0,0,1);--spring:linear(0,.36 12%,.79 26%,1.02 40%,1.06 52%,1.02 70%,1)}button{transition:transform .35s var(--spring),background-color .2s var(--ease),border-radius .25s var(--ease)}
+button:active{transform:scale(.95)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--md-primary);outline-offset:2px}
+.view-section:not(.hidden){animation:ksIn .4s var(--ease)}
+@keyframes ksIn{from{opacity:0;transform:translateY(12px)}}
+.ks-dialog{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;background:rgb(0 0 0/.55);animation:ksFade .2s}
+.ks-dialog form{width:100%;max-width:360px;background:var(--head);color:var(--md-on-surface);border-radius:28px;padding:24px;animation:ksIn .35s var(--spring)}
+.ks-dialog h3{font-size:1.4rem;margin-bottom:8px}.ks-dialog p{color:var(--md-on-surface-variant);font-size:.9rem;margin-bottom:16px}
+.ks-dialog input{width:100%;margin-bottom:16px}.ks-dialog div{display:flex;justify-content:flex-end;gap:8px}
+.ks-dialog button{padding:10px 20px;border-radius:999px;font-weight:600;color:var(--md-primary)}
+.ks-dialog [type=submit]{background:var(--md-primary);color:var(--md-on-primary)}.ks-dialog .danger{background:#b3261e;color:#fff}
+@keyframes ksFade{from{opacity:0}}
+#new-pin-hint,div:has(>#bitwarden-email-input){display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+html[data-theme][data-font=space]{--font-sans:'Google Sans Flex','Google Sans',Roboto,system-ui,sans-serif}
+html[data-theme]{--md-bg:color-mix(in srgb,var(--md-primary) 7%,#fff);--card:#fff;--md-surface:#fff;--md-surface-container-low:color-mix(in srgb,var(--md-primary) 9%,#fff);--md-surface-container-high:color-mix(in srgb,var(--md-primary) 18%,#fff)}
+html[data-theme=dark]{--md-bg:color-mix(in srgb,var(--md-primary) 4%,#0b0d10);--card:color-mix(in srgb,var(--md-primary) 8%,#16191e);--md-surface:var(--card);--md-surface-container-low:color-mix(in srgb,var(--md-primary) 14%,#1b1e24);--md-surface-container-high:color-mix(in srgb,var(--md-primary) 24%,#252930)}
+body{background:var(--md-bg)!important;padding-bottom:40px}
+header{background:var(--md-bg)!important;border:0!important;box-shadow:none!important}
+header>div{flex-wrap:wrap;row-gap:14px;padding-top:12px!important}
+header>div>div:first-child{order:2;width:100%}header>div>div:first-child>div:first-child,#header-vault-title,#header-vault-title+span{display:none}
+header>div>div:last-child{margin-left:auto;gap:6px}
+header button{width:44px;height:44px;border-radius:16px;background:var(--card);display:flex;align-items:center;justify-content:center;padding:0!important}
+#header-google-label{display:none}
+#header-view-subtitle{font-size:2.6rem!important;line-height:1.1;font-weight:500;letter-spacing:-.025em;color:var(--md-on-surface)!important}
+.m3-card,.m3-hero{background:var(--card)!important;border:0!important;box-shadow:none!important;border-radius:32px}
+.m3-hero{color:var(--md-on-surface)!important;text-align:center;background:none!important;padding:0!important}.m3-hero-blob{display:none}
+.m3-hero div:has(>div>svg>#health-ring){flex-direction:column-reverse;align-items:center;gap:14px}
+.m3-hero div:has(>svg>#health-ring){width:216px!important;height:216px!important;border-radius:50%;background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.m3-hero div:has(>svg>#health-ring) svg{width:100%!important;height:100%!important}#health-score-text{font-size:3.4rem!important;font-weight:500}
+#view-home{display:flex;flex-direction:column;gap:14px}#view-home>*{margin:0!important}#home-quick-platforms-card{order:5}
+#quick-platform-grid{display:flex!important;overflow-x:auto;scrollbar-width:none;gap:8px}#quick-platform-grid>button{flex:none;width:80px;border-radius:40px;padding:16px 6px}
+.ks-item{background:var(--card);border-radius:8px;overflow:hidden;transition:border-radius .4s var(--spring)}.ks-item[open]{border-radius:32px!important}
+.ks-item:first-child{border-radius:28px 28px 8px 8px}.ks-item:last-child{border-radius:8px 8px 28px 28px}.ks-item:only-child{border-radius:28px}
+#passwords-list,#home-recent-list{display:flex;flex-direction:column;gap:3px!important}#passwords-list>*,#home-recent-list>*{margin:0!important}
+.ks-item summary{display:flex;align-items:center;gap:14px;padding:14px 14px 14px 16px;list-style:none;cursor:pointer}.ks-item summary::-webkit-details-marker{display:none}
+.ks-logo{width:48px!important;height:48px!important;border-radius:50%;background:#fff;color:#111;flex:none}
+.ks-name{flex:1;min-width:0}.ks-name b,.ks-name small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ks-name b{font-size:1.05rem;font-weight:600}.ks-name small{color:var(--md-on-surface-variant)}
+.ks-dot{width:10px;height:10px;border-radius:50%}.ks-copy{width:48px;height:48px;border-radius:18px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:flex;align-items:center;justify-content:center;flex:none}.ks-copy svg{width:22px}
+.ks-body{padding:0 16px 16px;display:grid;gap:8px;animation:ksIn .35s var(--ease)}
+.ks-secret{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--md-surface-container-low);padding:14px 18px;border-radius:20px;word-break:break-all}.ks-secret button{color:var(--md-primary);font-weight:700;flex:none}
+.ks-actions{display:flex;gap:4px}.ks-actions button{flex:1;padding:11px 4px;background:var(--md-surface-container-high);border-radius:8px;font-weight:600;font-size:.8rem}.ks-actions button:first-child{border-radius:22px 8px 8px 22px}.ks-actions button:last-child{border-radius:8px 22px 22px 8px}.ks-actions .ks-del{color:#e5484d}
+#search-input{border-radius:999px!important;height:60px;background:var(--md-surface-container-low)!important}
+#view-passwords .m3-card{background:none!important;padding:0!important}
+.m3-input{height:58px;border-radius:18px!important}
+.m3-btn-primary,.m3-btn-tonal{border-radius:999px;min-height:40px}
+.pixel-key{border-radius:50%!important;background:var(--card)!important;transition:border-radius .2s,transform .3s var(--spring)}.pixel-key:active{border-radius:22px!important}
+.m3-nav-shell{width:auto!important;max-width:calc(100vw - 20px);justify-content:center;gap:10px}
+.m3-nav-bar{display:flex!important;height:auto!important;flex:none!important;gap:0!important;padding:8px!important;min-height:0;border-radius:36px!important;background:var(--md-surface-container-low)!important;transition:padding .45s var(--ease)}
+.m3-nav-item{width:68px;overflow:hidden;transition:width .5s var(--spring),opacity .25s}
+.m3-nav-pill{flex-direction:column!important;height:58px!important;width:100%!important;padding:0!important;gap:3px!important;border-radius:28px!important}
+.m3-nav-item.active .m3-nav-pill{padding:0!important;gap:3px!important}
+.m3-nav-label{max-width:68px!important;opacity:1!important;font-size:.72rem!important;max-height:16px;transition:max-height .4s var(--ease),opacity .2s!important}
+.m3-dock-fab{width:64px!important;height:64px!important;border-radius:24px!important;flex:none;transition:all .5s var(--spring)}
+.mini .m3-nav-bar{padding:4px!important}.mini .m3-nav-item:not(.active){width:0;opacity:0;pointer-events:none}.mini .m3-nav-item{width:48px}.mini .m3-nav-pill{height:40px!important;gap:0!important}.mini .m3-nav-label{max-height:0;opacity:0!important}
+.mini .m3-nav-item:not(.active){width:0}.mini .m3-dock-fab{width:48px!important;height:48px!important;border-radius:50%!important}
+</style>
+<style>.m3-tile-badge{width:48px;height:48px;flex:none}.m3-tile-badge svg{width:22px;height:22px}#settings-groups-container .m3-settings-row:nth-of-type(6n+1) .m3-tile-badge,#sheet-quick-actions .m3-settings-row:nth-of-type(6n+2) .m3-tile-badge{border-radius:0!important;border-radius:50%!important}#settings-groups-container .m3-settings-row:nth-of-type(6n+2) .m3-tile-badge,#sheet-quick-actions .m3-settings-row:nth-of-type(6n+3) .m3-tile-badge{border-radius:0!important;clip-path:polygon(100.0% 50.0%,99.2% 53.2%,97.1% 56.2%,94.4% 58.8%,91.7% 61.2%,89.8% 63.5%,89.1% 66.2%,89.3% 69.4%,89.8% 73.0%,90.1% 76.8%,89.4% 80.3%,87.5% 82.9%,84.5% 84.5%,80.8% 85.2%,77.1% 85.3%,73.7% 85.5%,71.0% 86.4%,68.9% 88.3%,67.0% 91.1%,65.0% 94.3%,62.6% 97.2%,59.7% 99.0%,56.5% 99.3%,53.2% 98.1%,50.0% 96.0%,47.1% 93.7%,44.5% 91.9%,41.8% 91.3%,38.8% 91.7%,35.5% 92.8%,31.8% 93.9%,28.2% 94.2%,25.0% 93.3%,22.6% 91.0%,21.1% 87.7%,20.2% 84.0%,19.5% 80.5%,18.4% 77.7%,16.4% 75.8%,13.6% 74.3%,10.2% 73.0%,6.8% 71.3%,4.1% 69.0%,2.7% 66.0%,2.8% 62.6%,4.1% 59.1%,5.9% 55.8%,7.4% 52.8%,8.0% 50.0%,7.4% 47.2%,5.9% 44.2%,4.1% 40.9%,2.8% 37.4%,2.7% 34.0%,4.1% 31.0%,6.8% 28.7%,10.2% 27.0%,13.6% 25.7%,16.4% 24.2%,18.4% 22.3%,19.5% 19.5%,20.2% 16.0%,21.1% 12.3%,22.6% 9.0%,25.0% 6.7%,28.2% 5.8%,31.8% 6.1%,35.5% 7.2%,38.8% 8.3%,41.8% 8.7%,44.5% 8.1%,47.1% 6.3%,50.0% 4.0%,53.2% 1.9%,56.5% 0.7%,59.7% 1.0%,62.6% 2.8%,65.0% 5.7%,67.0% 8.9%,68.9% 11.7%,71.0% 13.6%,73.7% 14.5%,77.1% 14.7%,80.8% 14.8%,84.5% 15.5%,87.5% 17.1%,89.4% 19.7%,90.1% 23.2%,89.8% 27.0%,89.3% 30.6%,89.1% 33.8%,89.8% 36.5%,91.7% 38.8%,94.4% 41.2%,97.1% 43.8%,99.2% 46.8%)!important}#settings-groups-container .m3-settings-row:nth-of-type(6n+3) .m3-tile-badge,#sheet-quick-actions .m3-settings-row:nth-of-type(6n+4) .m3-tile-badge{border-radius:0!important;clip-path:polygon(100.0% 50.0%,99.7% 53.3%,98.6% 56.4%,97.0% 59.4%,94.9% 62.0%,92.4% 64.4%,89.7% 66.5%,86.9% 68.2%,84.2% 69.8%,81.6% 71.1%,79.3% 72.5%,77.2% 73.9%,75.5% 75.5%,73.9% 77.2%,72.5% 79.3%,71.1% 81.6%,69.8% 84.2%,68.2% 86.9%,66.5% 89.7%,64.4% 92.4%,62.0% 94.9%,59.4% 97.0%,56.4% 98.6%,53.3% 99.7%,50.0% 100.0%,46.7% 99.7%,43.6% 98.6%,40.6% 97.0%,38.0% 94.9%,35.6% 92.4%,33.5% 89.7%,31.8% 86.9%,30.3% 84.2%,28.9% 81.6%,27.5% 79.3%,26.1% 77.2%,24.5% 75.5%,22.8% 73.9%,20.7% 72.5%,18.4% 71.1%,15.8% 69.8%,13.1% 68.2%,10.3% 66.5%,7.6% 64.4%,5.1% 62.0%,3.0% 59.4%,1.4% 56.4%,0.3% 53.3%,0.0% 50.0%,0.3% 46.7%,1.4% 43.6%,3.0% 40.6%,5.1% 38.0%,7.6% 35.6%,10.3% 33.5%,13.1% 31.8%,15.8% 30.3%,18.4% 28.9%,20.7% 27.5%,22.8% 26.1%,24.5% 24.5%,26.1% 22.8%,27.5% 20.7%,28.9% 18.4%,30.2% 15.8%,31.8% 13.1%,33.5% 10.3%,35.6% 7.6%,38.0% 5.1%,40.6% 3.0%,43.6% 1.4%,46.7% 0.3%,50.0% 0.0%,53.3% 0.3%,56.4% 1.4%,59.4% 3.0%,62.0% 5.1%,64.4% 7.6%,66.5% 10.3%,68.2% 13.1%,69.8% 15.8%,71.1% 18.4%,72.5% 20.7%,73.9% 22.8%,75.5% 24.5%,77.2% 26.1%,79.3% 27.5%,81.6% 28.9%,84.2% 30.2%,86.9% 31.8%,89.7% 33.5%,92.4% 35.6%,94.9% 38.0%,97.0% 40.6%,98.6% 43.6%,99.7% 46.7%)!important}#settings-groups-container .m3-settings-row:nth-of-type(6n+4) .m3-tile-badge,#sheet-quick-actions .m3-settings-row:nth-of-type(6n+5) .m3-tile-badge{border-radius:0!important;border-radius:50% 50% 14px 14px!important}#settings-groups-container .m3-settings-row:nth-of-type(6n+5) .m3-tile-badge,#sheet-quick-actions .m3-settings-row:nth-of-type(6n+6) .m3-tile-badge{border-radius:0!important;border-radius:18px!important}#settings-groups-container .m3-settings-row:nth-of-type(6n+6) .m3-tile-badge,#sheet-quick-actions .m3-settings-row:nth-of-type(6n+7) .m3-tile-badge{border-radius:0!important;clip-path:polygon(100.0% 50.0%,99.0% 53.2%,96.6% 56.1%,94.0% 58.8%,92.5% 61.4%,92.5% 64.4%,93.4% 68.0%,94.1% 71.7%,93.3% 75.0%,90.8% 77.3%,87.3% 78.6%,83.7% 79.6%,81.1% 81.1%,79.6% 83.7%,78.6% 87.3%,77.3% 90.8%,75.0% 93.3%,71.7% 94.1%,68.0% 93.4%,64.4% 92.5%,61.4% 92.5%,58.8% 94.0%,56.1% 96.6%,53.2% 99.0%,50.0% 100.0%,46.8% 99.0%,43.9% 96.6%,41.2% 94.0%,38.6% 92.5%,35.6% 92.5%,32.0% 93.4%,28.3% 94.1%,25.0% 93.3%,22.7% 90.8%,21.4% 87.3%,20.4% 83.7%,18.9% 81.1%,16.3% 79.6%,12.7% 78.6%,9.2% 77.3%,6.7% 75.0%,5.9% 71.7%,6.6% 68.0%,7.5% 64.4%,7.5% 61.4%,6.0% 58.8%,3.4% 56.1%,1.0% 53.2%,0.0% 50.0%,1.0% 46.8%,3.4% 43.9%,6.0% 41.2%,7.5% 38.6%,7.5% 35.6%,6.6% 32.0%,5.9% 28.3%,6.7% 25.0%,9.2% 22.7%,12.7% 21.4%,16.3% 20.4%,18.9% 18.9%,20.4% 16.3%,21.4% 12.7%,22.7% 9.2%,25.0% 6.7%,28.3% 5.9%,32.0% 6.6%,35.6% 7.5%,38.6% 7.5%,41.2% 6.0%,43.9% 3.4%,46.8% 1.0%,50.0% 0.0%,53.2% 1.0%,56.1% 3.4%,58.8% 6.0%,61.4% 7.5%,64.4% 7.5%,68.0% 6.6%,71.7% 5.9%,75.0% 6.7%,77.3% 9.2%,78.6% 12.7%,79.6% 16.3%,81.1% 18.9%,83.7% 20.4%,87.3% 21.4%,90.8% 22.7%,93.3% 25.0%,94.1% 28.3%,93.4% 32.0%,92.5% 35.6%,92.5% 38.6%,94.0% 41.2%,96.6% 43.9%,99.0% 46.8%)!important}.m3-icon-tile{border-radius:18px!important}.-rotate-90{transform:rotate(-90deg)}.top-1\/2{top:50%}.-translate-y-1\/2{transform:translateY(-50%)}#search-input{padding-left:52px!important}[data-setting-text],[data-setting-select]{background:var(--md-surface-container-low)!important;padding:8px 12px}
+#settings-groups-container .m3-card{background:none!important;padding:0!important;display:flex;flex-direction:column;gap:3px}#settings-groups-container .m3-card>*{margin:0!important}
+#settings-groups-container h3{text-transform:none;letter-spacing:0;font-size:1rem;color:var(--md-primary)!important;padding:14px 8px 8px}
+.m3-settings-row{background:var(--card)!important;border:0!important;border-radius:8px!important;min-height:76px}#settings-groups-container h3+.m3-settings-row{border-radius:28px 28px 8px 8px!important}#settings-groups-container .m3-settings-row:last-child{border-radius:8px 8px 28px 28px!important}
+.m3-hero .grid>*{background:var(--card)!important;color:var(--md-on-surface)!important;border-radius:24px}
+#btn-home-export{background:var(--md-surface-container-high)!important;color:var(--md-on-surface)!important;border-radius:999px!important;clip-path:none}#btn-home-add,#btn-home-export{border-radius:28px!important;height:56px}
+#vault-mode-badge{color:var(--md-on-surface)}.m3-hero span:has(>#vault-mode-badge),.m3-hero div:has(>#vault-mode-badge){background:var(--md-surface-container-low)!important}
+.mini .m3-nav-item:not(.active){flex:0 0 auto!important;width:0!important;min-width:0;padding:0!important;margin:0}.mini .m3-nav-pill{min-width:0}</style>
+<style>
+#btn-home-add,#btn-home-export{height:46px}
+.ks-theme{display:flex;gap:4px;width:100%;padding:4px;margin:8px 0;border-radius:999px;background:var(--md-surface-container-low)}
+.ks-theme button{flex:1;height:48px;border-radius:999px;font-weight:700}.ks-theme [aria-pressed=true]{background:var(--md-primary);color:var(--md-on-primary)}
+:root{--dk:.42s cubic-bezier(.32,.72,0,1)}
+.m3-nav-bar{transition:padding var(--dk)!important;border:1px solid color-mix(in srgb,var(--md-primary) 18%,transparent)!important;box-shadow:0 10px 30px rgb(0 0 0/.3)!important}
+.m3-nav-item{transition:width var(--dk),opacity var(--dk),padding var(--dk)!important;height:auto!important}
+.m3-nav-pill{position:relative;isolation:isolate;background:none!important;transition:height var(--dk),gap var(--dk)!important}
+.m3-nav-pill::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--md-primary-container);opacity:0;transform:scaleX(.4);transition:transform var(--dk),opacity .25s}
+.m3-nav-item.active .m3-nav-pill::before{opacity:1;transform:none}
+.m3-nav-item svg{transition:transform var(--dk)}.m3-nav-item.active svg{transform:scale(1.08)}
+.m3-nav-label{transition:max-height var(--dk),opacity .2s!important}
+.m3-dock-fab{transition:width var(--dk),height var(--dk),border-radius var(--dk),transform .2s!important}
+</style>
+<style>.m3-hero div:has(>svg>#health-ring){width:150px!important;height:150px!important}#health-score-text{font-size:2.3rem!important}
+#home-health-summary,.m3-hero div:has(>#vault-mode-badge),.m3-hero span:has(>#vault-mode-badge){display:none!important}</style>
+</head>
+<body>
+  <div id="fatal-error-banner" role="alert"></div>
+
+  <!-- OAuth Recovery Overlay -->
+  <div id="oauth-recovery-overlay" class="fixed inset-0 z-[115] hidden flex-col items-center justify-center px-6 text-center" style="background: var(--md-bg);">
+    <div class="w-full max-w-sm m3-card p-6 space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+        <span class="m3-spinner" aria-hidden="true"></span>
+      </div>
+      <div class="space-y-1">
+        <h3 class="text-base font-extrabold">Google Sign-In Paused</h3>
+        <p id="oauth-recovery-msg" class="text-xs leading-relaxed" style="color: var(--md-on-surface-variant);">If the sign-in window closed unexpectedly, tap below to return or retry.</p>
+      </div>
+      <div class="space-y-2">
+        <button id="btn-oauth-open-browser" type="button" class="w-full py-3 text-xs m3-btn-primary">Open in Chrome / Browser</button>
+        <button id="btn-oauth-cancel" type="button" class="w-full py-3 text-xs m3-btn-tonal">Back to Keystone</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- First-Launch Welcome & Setup Onboarding Flow -->
+  <div id="screen-onboarding" class="fixed inset-0 z-[70] hidden flex-col items-center justify-center px-6 py-8 overflow-hidden" style="background: var(--md-bg);">
+    <div class="ob-shape ob-shape-1" aria-hidden="true"></div>
+    <div class="ob-shape ob-shape-2" aria-hidden="true"></div>
+    <div class="ob-shape ob-shape-3" aria-hidden="true"></div>
+
+    <div class="relative z-10 w-full max-w-sm space-y-6">
+      <div class="flex items-center justify-center gap-1.5">
+        <span id="ob-dot-1" class="h-1.5 w-7 rounded-full transition-all duration-300" style="background: var(--md-primary);"></span>
+        <span id="ob-dot-2" class="h-1.5 w-2 rounded-full transition-all duration-300" style="background: var(--md-surface-container-high);"></span>
+        <span id="ob-dot-3" class="h-1.5 w-2 rounded-full transition-all duration-300" style="background: var(--md-surface-container-high);"></span>
+        <span id="ob-dot-4" class="h-1.5 w-2 rounded-full transition-all duration-300" style="background: var(--md-surface-container-high);"></span>
+        <span id="ob-dot-5" class="h-1.5 w-2 rounded-full transition-all duration-300" style="background: var(--md-surface-container-high);"></span>
+      </div>
+
+      <!-- Step 1: Welcome -->
+      <div id="ob-step-1" class="text-center space-y-5">
+        <div class="w-20 h-20 mx-auto rounded-[28px] flex items-center justify-center shadow-sm ob-fade" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+          <svg class="w-10 h-10" viewBox="0 0 32 32" fill="none">
+            <path d="M6.5 5h19l-2.8 16L16 27.5 9.3 21 6.5 5z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M10.8 8.2h10.4l-1.6 9.6L16 21.4l-3.6-3.6-1.6-9.6z" fill="currentColor"/>
+            <circle cx="16" cy="13.2" r="1.7" fill="var(--md-primary-container)"/>
+            <path d="M16 14.5v2.7" stroke="var(--md-primary-container)" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="space-y-2">
+          <p class="text-xs font-extrabold uppercase tracking-widest ob-fade ob-delay-1" style="color: var(--md-primary);">Welcome to</p>
+          <h1 class="text-4xl font-extrabold tracking-tight ob-fade ob-delay-1">Keystone</h1>
+          <p class="text-sm leading-relaxed ob-fade ob-delay-2" style="color: var(--md-on-surface-variant);">Minimal, ultra-fast, and protected with end-to-end vault encryption. Your passwords, 2FA keys, and backups—beautifully organized.</p>
+        </div>
+        <div class="ks-theme" role="group" aria-label="Choose a theme"><button type="button" data-ob-theme="dark" aria-pressed="true">Dark</button><button type="button" data-ob-theme="light" aria-pressed="false">Light</button></div>
+          <button id="btn-ob-next-1" type="button" class="w-full py-4 text-sm m3-btn-primary ob-fade ob-delay-3">Get Started →</button>
+      </div>
+
+      <!-- Step 2: Terms & Privacy Promise -->
+      <div id="ob-step-2" class="hidden space-y-5 ob-fade">
+        <div class="text-center space-y-1.5">
+          <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">End-to-End Encrypted</span>
+          <h2 class="text-2xl font-extrabold tracking-tight">Agreements & Privacy</h2>
+          <p class="text-xs leading-relaxed" style="color: var(--md-on-surface-variant);">Your passwords never leave your control.</p>
+        </div>
+        <div class="m3-card p-4 space-y-2.5 text-left text-xs leading-relaxed">
+          <p><strong style="color: var(--md-primary);">• End-to-End Vault Protection:</strong> Keystone has zero access to any password you save. Vault records are encrypted on your device before storage.</p>
+          <p><strong style="color: var(--md-primary);">• Optional Private Cloud:</strong> If you connect Google Drive, backups go directly to your personal <span class="mono-text">appDataFolder</span>—only your own Google account can access it.</p>
+          <p><strong style="color: var(--md-primary);">• Full Ownership:</strong> Works 100% offline. You can export or wipe your vault at any time.</p>
+        </div>
+        <div class="flex gap-2.5">
+          <button id="btn-ob-back-2" type="button" class="px-5 py-3.5 text-xs m3-btn-tonal">← Back</button>
+          <button id="btn-ob-next-2" type="button" class="flex-1 py-3.5 text-sm m3-btn-primary">Accept & Continue →</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Name -->
+      <div id="ob-step-3" class="hidden space-y-5 ob-fade">
+        <div class="text-center space-y-1.5">
+          <h2 class="text-2xl font-extrabold tracking-tight">What's your name?</h2>
+          <p class="text-xs" style="color: var(--md-on-surface-variant);">We'll personalize your vault greeting.</p>
+        </div>
+        <input id="ob-name-input" type="text" maxlength="24" placeholder="Enter your name" class="m3-input text-center text-base font-bold py-4" />
+        <div class="flex gap-2.5">
+          <button id="btn-ob-back-3" type="button" class="px-5 py-3.5 text-xs m3-btn-tonal">← Back</button>
+          <button id="btn-ob-next-3" type="button" class="flex-1 py-3.5 text-sm m3-btn-primary">Continue →</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Optional PIN -->
+      <div id="ob-step-4" class="hidden space-y-5 ob-fade">
+        <div class="text-center space-y-1.5">
+          <h2 class="text-2xl font-extrabold tracking-tight">Create a PIN Lock</h2>
+          <p class="text-xs" style="color: var(--md-on-surface-variant);">Optional 6–8 digit PIN to protect your vault.</p>
+        </div>
+        <input id="ob-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="6–8 digits (optional)" class="m3-input mono-text text-center text-lg font-bold py-4" />
+        <div class="flex gap-2.5">
+          <button id="btn-ob-skip-4" type="button" class="px-5 py-3.5 text-xs m3-btn-tonal">Skip</button>
+          <button id="btn-ob-next-4" type="button" class="flex-1 py-3.5 text-sm m3-btn-primary">Continue →</button>
+        </div>
+      </div>
+
+      <!-- Step 5: Optional Google Sign-In -->
+      <div id="ob-step-5" class="hidden space-y-5 ob-fade">
+        <div class="text-center space-y-1.5">
+          <h2 class="text-2xl font-extrabold tracking-tight">Sync Across Devices</h2>
+          <p class="text-xs" style="color: var(--md-on-surface-variant);">Pick any Google account already on your device to safely back up and merge your vault.</p>
+        </div>
+        <button id="btn-ob-google" type="button" class="w-full py-3.5 text-sm m3-btn-tonal flex items-center justify-center gap-2.5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+          <span>Continue with Google</span>
+        </button>
+        <button id="btn-ob-finish" type="button" class="w-full py-4 text-sm m3-btn-primary">Enter Keystone Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN Unlock Screen -->
+  <div id="screen-pin-unlock" class="fixed inset-0 z-50 hidden flex-col items-center justify-between px-6 py-8 overflow-hidden" style="background: var(--md-bg);">
+    <div class="lock-ambience-blob" style="width: 320px; height: 320px; top: -100px; right: -85px; background: var(--md-primary-container); opacity: 0.52;" aria-hidden="true"></div>
+    <div class="lock-ambience-blob" style="width: 280px; height: 280px; bottom: -80px; left: -95px; background: var(--md-secondary-container); opacity: 0.68; animation-delay: -5s;" aria-hidden="true"></div>
+    <svg class="lock-ambience-scallop" style="width: 220px; height: 220px; top: 12%; left: -80px; color: var(--md-primary); opacity: 0.09;" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+      <path d="M50 2 C58 2 62 12 70 10 C78 8 84 18 90 24 C96 30 90 40 94 48 C98 56 90 64 90 72 C90 80 80 84 74 90 C68 96 58 90 50 94 C42 98 34 90 26 90 C18 90 14 80 8 74 C2 68 8 58 4 50 C0 42 8 34 8 26 C8 18 18 14 24 8 C30 2 42 8 50 2 Z"/>
+    </svg>
+    <svg class="lock-ambience-scallop" style="width: 180px; height: 180px; bottom: 16%; right: -58px; color: var(--md-primary); opacity: 0.08; animation-direction: reverse;" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+      <rect x="18" y="18" width="64" height="64" rx="22" transform="rotate(20 50 50)"/>
+    </svg>
+    <svg class="lock-ambience-scallop" style="width: 96px; height: 96px; top: 44%; right: 8%; color: var(--md-primary); opacity: 0.06;" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="8" aria-hidden="true">
+      <circle cx="50" cy="50" r="36" stroke-dasharray="18 12"/>
+    </svg>
+
+    <div class="relative z-10 w-full max-w-sm flex flex-col items-center text-center space-y-3 pt-3">
+      <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-bold tracking-wide" style="background: var(--md-surface-container-low); color: var(--md-on-surface-variant); border: 1px solid var(--md-outline);">
+        <span class="w-2 h-2 rounded-full" style="background: var(--md-primary);"></span>
+        <span>hamzacreates.github.io</span>
+      </div>
+      <div class="lock-emblem-scallop">
+        <svg class="w-9 h-9" viewBox="0 0 32 32" fill="none">
+          <path d="M7 5h18l-2.6 15.5L16 27l-6.4-6.5L7 5z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M11 8h10l-1.5 9.5L16 21l-3.5-3.5L11 8z" fill="currentColor"/>
+          <circle cx="16" cy="13.2" r="1.7" fill="var(--md-primary-container)"/>
+          <path d="M16 14.6v2.6" stroke="var(--md-primary-container)" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="space-y-1">
+        <h2 class="text-2xl font-extrabold tracking-tight">Unlock Keystone</h2>
+        <p class="text-xs font-medium" style="color: var(--md-on-surface-variant);">Enter your PIN to access your vault</p>
+      </div>
+      <div id="pin-unlock-dots" class="flex items-center justify-center gap-3.5 min-h-[42px] px-5 py-2 rounded-full" style="background: var(--md-surface-container-low); border: 1px solid var(--md-outline);"></div>
+      <p id="pin-unlock-error" class="text-xs font-bold text-rose-600 min-h-[18px]"></p>
+    </div>
+
+    <div id="pin-unlock-keypad" class="relative z-10 w-full max-w-[324px] grid grid-cols-3 gap-4 place-items-center py-2">
+      <button type="button" data-pin-digit="1" class="pixel-key"><span class="text-2xl font-bold leading-none">1</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">&nbsp;</span></button>
+      <button type="button" data-pin-digit="2" class="pixel-key"><span class="text-2xl font-bold leading-none">2</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">ABC</span></button>
+      <button type="button" data-pin-digit="3" class="pixel-key"><span class="text-2xl font-bold leading-none">3</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">DEF</span></button>
+      <button type="button" data-pin-digit="4" class="pixel-key"><span class="text-2xl font-bold leading-none">4</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">GHI</span></button>
+      <button type="button" data-pin-digit="5" class="pixel-key"><span class="text-2xl font-bold leading-none">5</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">JKL</span></button>
+      <button type="button" data-pin-digit="6" class="pixel-key"><span class="text-2xl font-bold leading-none">6</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">MNO</span></button>
+      <button type="button" data-pin-digit="7" class="pixel-key"><span class="text-2xl font-bold leading-none">7</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">PQRS</span></button>
+      <button type="button" data-pin-digit="8" class="pixel-key"><span class="text-2xl font-bold leading-none">8</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">TUV</span></button>
+      <button type="button" data-pin-digit="9" class="pixel-key"><span class="text-2xl font-bold leading-none">9</span><span class="text-[9px] font-semibold tracking-widest opacity-40 mt-0.5">WXYZ</span></button>
+      <button type="button" id="btn-pin-forgot" class="pixel-key text-xs font-bold" style="color: var(--md-primary); background: var(--md-secondary-container);">Forgot</button>
+      <button type="button" data-pin-digit="0" class="pixel-key"><span class="text-2xl font-bold leading-none">0</span></button>
+      <button type="button" id="btn-pin-backspace" class="pixel-key text-base font-bold" style="color: var(--md-on-primary-container); background: var(--md-primary-container);">⌫</button>
+    </div>
+
+    <div class="relative z-10 flex items-center justify-center gap-2.5 pb-1">
+      <button type="button" id="btn-pin-clear-all" class="px-5 py-2.5 text-xs m3-btn-tonal">Clear</button>
+      <button type="button" id="btn-pin-shape-cycle" class="px-5 py-2.5 text-xs m3-btn-tonal">Shape</button>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="min-h-screen pb-32">
+    <header class="sticky top-0 z-30 px-4 pt-3 pb-2" style="background: var(--md-bg);">
+      <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-[16px] flex items-center justify-center shrink-0" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" aria-label="Keystone Logo">
+              <path d="M6.5 5h19l-2.8 16L16 27.5 9.3 21 6.5 5z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M10.8 8.2h10.4l-1.6 9.6L16 21.4l-3.6-3.6-1.6-9.6z" fill="currentColor"/>
+              <circle cx="16" cy="13.2" r="1.7" fill="var(--md-primary-container)"/>
+              <path d="M16 14.5v2.7" stroke="var(--md-primary-container)" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="header-vault-title" class="text-lg font-extrabold tracking-tight truncate">Keystone</h1>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">v2.5.3</span>
+            </div>
+            <p id="header-view-subtitle" class="text-xs font-medium truncate" style="color: var(--md-on-surface-variant);">Home</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-header-quick-actions" type="button" aria-label="Quick Actions" class="w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90" style="background: var(--md-surface-container-low); color: var(--md-on-surface);">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>
+          </button>
+          <button id="btn-header-google" type="button" aria-label="Google Account" class="h-10 px-3 rounded-full flex items-center gap-1.5 text-xs font-bold transition active:scale-95" style="background: var(--md-surface-container-low); color: var(--md-on-surface);">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+            <span id="header-google-label" class="max-w-[78px] truncate">Sign in</span>
+          </button>
+
+          <button id="btn-header-theme" type="button" aria-label="Toggle Theme" class="w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90" style="background: var(--md-surface-container-low); color: var(--md-on-surface);">
+            <svg id="icon-sun" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="icon-moon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+
+          <button id="btn-header-lock" type="button" aria-label="Lock Vault" class="w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90 hidden" style="background: var(--md-surface-container-low); color: var(--md-primary);">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-xl mx-auto px-4 pt-2 space-y-4">
+      <!-- Update Available Banner -->
+      <div id="update-available-banner" class="hidden m3-card p-4 flex items-center justify-between gap-3" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold">New Update Available</p>
+          <p id="update-banner-detail" class="text-[11px] truncate opacity-85">A newer version is ready on GitHub.</p>
+        </div>
+        <button id="btn-banner-install-update" type="button" class="px-4 py-2 text-xs shrink-0 m3-btn-primary">Install</button>
+      </div>
+
+      <!-- HOME VIEW -->
+      <section id="view-home" class="view-section space-y-4">
+        <div class="m3-hero p-5 space-y-4">
+          <div class="m3-hero-blob" aria-hidden="true"></div>
+          <div class="relative flex items-center justify-between gap-4">
+            <div class="space-y-1.5 min-w-0">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold" style="background: rgba(255,255,255,0.48); color: var(--md-on-primary-container);">
+                <span class="w-1.5 h-1.5 rounded-full" style="background: var(--md-primary);"></span>
+                <span id="vault-mode-badge">End-to-End Encrypted</span>
+              </div>
+              <h2 class="text-2xl font-extrabold tracking-tight">Vault Health</h2>
+              <p id="home-health-summary" class="text-xs leading-relaxed opacity-85">Your logins stay encrypted and private on this device.</p>
+            </div>
+            <div class="relative w-20 h-20 shrink-0 flex items-center justify-center">
+              <svg class="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="10" />
+                <circle id="health-ring" cx="50" cy="50" r="40" fill="none" stroke="var(--md-primary)" stroke-width="10" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.4s var(--m3-emphasized);" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="health-score-text" class="text-base font-extrabold">100%</span>
+                <span class="text-[9px] font-bold opacity-75">Score</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative grid grid-cols-3 gap-2">
+            <div class="p-3 rounded-[20px] text-center" style="background: rgba(255,255,255,0.42);">
+              <p id="stat-total-count" class="text-lg font-extrabold leading-tight">0</p>
+              <p class="text-[10px] font-bold opacity-75">Accounts</p>
+            </div>
+            <div class="p-3 rounded-[20px] text-center" style="background: rgba(255,255,255,0.42);">
+              <p id="stat-2fa-count" class="text-lg font-extrabold leading-tight">0</p>
+              <p class="text-[10px] font-bold opacity-75">2FA Keys</p>
+            </div>
+            <div class="p-3 rounded-[20px] text-center" style="background: rgba(255,255,255,0.42);">
+              <p id="stat-pinned-count" class="text-lg font-extrabold leading-tight">0</p>
+              <p class="text-[10px] font-bold opacity-75">Pinned</p>
+            </div>
+          </div>
+
+          <div class="relative flex gap-2">
+            <button id="btn-home-export" type="button" class="flex-1 py-2.5 px-3 text-xs font-bold rounded-full transition active:scale-95" style="background: rgba(255,255,255,0.58); color: var(--md-on-primary-container);">Export Backup</button>
+            <button id="btn-home-add" type="button" class="flex-1 py-2.5 px-3 text-xs m3-btn-primary">+ Add Account</button>
+          </div>
+        </div>
+
+        <!-- Google Drive Card -->
+        <div class="m3-card p-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="google-avatar-box" class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden" style="background: var(--md-surface-container-low);">
+              <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+            </div>
+            <div class="min-w-0">
+              <p id="google-account-name" class="text-sm font-bold truncate">Google Drive Sync</p>
+              <p id="google-account-status" class="text-[11px] truncate" style="color: var(--md-on-surface-variant);">Cross-device backup & merge</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-google-sync-now" type="button" class="hidden px-3 py-2 text-[11px] m3-btn-tonal">Sync</button>
+            <button id="btn-google-signin" type="button" class="px-4 py-2 text-[11px] m3-btn-primary">Sign in</button>
+          </div>
+        </div>
+
+        <!-- Quick Add Platform Grid -->
+        <div id="home-quick-platforms-card" class="m3-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Quick Add (55+ Apps)</h3>
+            <span class="text-[11px] font-bold" style="color: var(--md-primary);">Tap an app</span>
+          </div>
+          <div id="quick-platform-grid" class="grid grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <!-- Recent Accounts -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Recent & Pinned</h3>
+            <button id="btn-home-see-all" type="button" class="text-xs font-bold" style="color: var(--md-primary);">See all</button>
+          </div>
+          <div id="home-recent-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- VAULT / PASSWORDS VIEW -->
+      <section id="view-passwords" class="view-section hidden space-y-3.5">
+        <div class="m3-card p-4 space-y-3">
+          <div class="relative">
+            <input id="search-input" type="search" placeholder="Search accounts or emails..." class="m3-input pl-10" />
+            <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--md-on-surface-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          </div>
+          <div id="category-pills" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
+        </div>
+        <div id="passwords-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ADD / EDIT ACCOUNT VIEW -->
+      <section id="view-add" class="view-section hidden space-y-4">
+        <form id="credential-form" class="m3-card p-5 space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span id="wizard-step-badge" class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--md-primary);">Step 1 of 4</span>
+              <h2 id="form-heading" class="text-lg font-extrabold tracking-tight">Choose App or Service</h2>
+            </div>
+            <button id="btn-cancel-edit" type="button" class="hidden text-xs px-3 py-1.5 m3-btn-tonal">Cancel</button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5">
+            <div id="wiz-prog-1" class="h-1.5 rounded-full" style="background: var(--md-primary);"></div>
+            <div id="wiz-prog-2" class="h-1.5 rounded-full" style="background: var(--md-surface-container-high);"></div>
+            <div id="wiz-prog-3" class="h-1.5 rounded-full" style="background: var(--md-surface-container-high);"></div>
+            <div id="wiz-prog-4" class="h-1.5 rounded-full" style="background: var(--md-surface-container-high);"></div>
+          </div>
+
+          <input id="cred-id" type="hidden" />
+          <input id="cred-platform" type="hidden" value="google" />
+
+          <div id="wizard-step-1" class="wizard-pane space-y-4">
+            <div id="wizard-platform-chips" class="grid grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-0.5"></div>
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--md-on-surface-variant);">Account Name</label>
+              <input id="cred-title" type="text" placeholder="e.g. Google, Personal Gmail, Steam" class="m3-input font-semibold" />
+            </div>
+            <button type="button" id="btn-wiz-next-1" class="w-full py-3.5 text-sm m3-btn-primary">Next: Email or Username →</button>
+          </div>
+
+          <div id="wizard-step-2" class="wizard-pane hidden space-y-4">
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--md-on-surface-variant);">Email or Username</label>
+              <input id="cred-username" type="text" placeholder="you@example.com" class="m3-input font-semibold" />
+            </div>
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-wiz-back-2" class="px-5 py-3.5 text-xs m3-btn-tonal">← Back</button>
+              <button type="button" id="btn-wiz-next-2" class="flex-1 py-3.5 text-sm m3-btn-primary">Next: Password →</button>
+            </div>
+          </div>
+
+          <div id="wizard-step-3" class="wizard-pane hidden space-y-4">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-bold" style="color: var(--md-on-surface-variant);">Password</label>
+                <button id="btn-generate-pw" type="button" class="text-xs px-3.5 py-1.5 m3-btn-primary">Generate Strong</button>
+              </div>
+              <div class="relative">
+                <input id="cred-password" type="text" placeholder="Type or tap Generate" class="m3-input mono-text font-semibold pr-16" />
+                <button id="btn-toggle-form-pw" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold px-2 py-1 rounded-full" style="color: var(--md-on-surface-variant);">Hide</button>
+              </div>
+              <div class="flex items-center gap-2 pt-0.5">
+                <div class="flex-1 h-2 rounded-full overflow-hidden" style="background: var(--md-surface-container-high);">
+                  <div id="strength-bar" class="h-full w-1/4 transition-all duration-200" style="background: #ef4444;"></div>
+                </div>
+                <span id="strength-label" class="text-[11px] font-bold" style="color: var(--md-on-surface-variant);">Weak</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between px-4 py-3 rounded-2xl" style="background: var(--md-surface-container-low);">
+              <span class="text-xs font-bold">Length: <span id="gen-length-val" class="mono-text" style="color: var(--md-primary);">16</span></span>
+              <input id="gen-length-slider" type="range" min="10" max="28" value="16" class="w-32 accent-blue-600" />
+            </div>
+
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-wiz-back-3" class="px-5 py-3.5 text-xs m3-btn-tonal">← Back</button>
+              <button type="button" id="btn-wiz-next-3" class="flex-1 py-3.5 text-sm m3-btn-primary">Next: Optional Extras →</button>
+            </div>
+          </div>
+
+          <div id="wizard-step-4" class="wizard-pane hidden space-y-4">
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--md-on-surface-variant);">2FA Secret Key (Optional)</label>
+              <input id="cred-2fa" type="text" placeholder="Base32 key for live 6-digit codes" class="m3-input mono-text" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--md-on-surface-variant);">Note or Recovery Info (Optional)</label>
+              <input id="cred-notes" type="text" placeholder="Backup email, phone, or hint" class="m3-input" />
+            </div>
+            <label class="flex items-center gap-2.5 text-xs font-bold cursor-pointer">
+              <input id="cred-pinned" type="checkbox" class="w-4 h-4 rounded accent-blue-600" />
+              <span>Pin this account to top</span>
+            </label>
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-wiz-back-4" class="px-5 py-3.5 text-xs m3-btn-tonal">← Back</button>
+              <button type="submit" class="flex-1 py-3.5 text-sm m3-btn-primary">Save Account</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="view-section hidden space-y-4">
+        <div class="m3-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Updates & GitHub</h3>
+              <p class="text-xs mt-0.5" style="color: var(--md-on-surface-muted);">Hamzacreates/KeyStone • v2.5.3</p>
+            </div>
+            <span id="update-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">v2.5.3</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <a href="https://github.com/Hamzacreates/KeyStone" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 text-xs flex items-center justify-center gap-1.5 m3-btn-tonal">
+              <span>★</span><span>Repository</span>
+            </a>
+            <button id="btn-check-updates" type="button" class="py-2.5 px-3 text-xs m3-btn-primary">Check Updates</button>
+          </div>
+
+          <button id="btn-install-update" type="button" class="hidden w-full py-2.5 px-3 text-xs m3-btn-primary">Download & Install Update</button>
+
+          <div id="update-loading-box" class="hidden p-3.5 rounded-2xl space-y-2" style="background: var(--md-surface-container-low);">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="m3-spinner" aria-hidden="true"></span>
+                <p id="update-loading-stage" class="text-xs font-bold truncate">Checking for updates...</p>
+              </div>
+              <span id="update-loading-percent" class="text-xs mono-text font-extrabold" style="color: var(--md-primary);">0%</span>
+            </div>
+            <div class="m3-progress-track">
+              <div id="update-progress-bar" class="m3-progress-fill"></div>
+            </div>
+          </div>
+
+          <p id="update-check-message" class="text-[11px]" style="color: var(--md-on-surface-variant);"></p>
+        </div>
+
+        <div class="m3-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Google Drive Backup</h3>
+              <p id="settings-google-sub" class="text-xs mt-0.5 truncate" style="color: var(--md-on-surface-muted);">Not connected • Local vault only</p>
+            </div>
+            <button id="btn-settings-google-action" type="button" class="px-4 py-2 text-xs shrink-0 m3-btn-primary">Sign in</button>
+          </div>
+          <div id="settings-google-connected-actions" class="hidden pt-2 flex gap-2">
+            <button id="btn-cloud-backup-push" type="button" class="flex-1 py-2.5 text-xs m3-btn-tonal">↑ Merge & Back Up</button>
+            <button id="btn-cloud-backup-pull" type="button" class="flex-1 py-2.5 text-xs m3-btn-tonal">↓ Sync from Drive</button>
+          </div>
+        </div>
+
+        <div class="m3-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Security & PIN</h3>
+              <p id="pin-status-text" class="text-sm font-bold mt-0.5">PIN Lock is Off</p>
+              <p class="text-[11px] mt-0.5" style="color: var(--md-on-surface-muted);">End-to-end vault encryption enabled</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="btn-setup-pin" type="button" class="px-4 py-2 text-xs m3-btn-primary">Set PIN</button>
+              <button id="btn-disable-pin" type="button" class="hidden px-3 py-2 text-xs rounded-full font-bold text-rose-600" style="background: rgba(225, 29, 72, 0.1);">Remove</button>
+            </div>
+          </div>
+          <div id="pin-setup-box" class="hidden pt-3 border-t space-y-2.5" style="border-color: var(--md-outline);">
+            <input id="new-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="Enter 6–8 digit PIN" class="m3-input mono-text" />
+            <input id="new-pin-hint" type="text" placeholder="Recovery word (optional)" class="m3-input" />
+            <div class="flex gap-2">
+              <button id="btn-save-new-pin" type="button" class="flex-1 py-2.5 text-xs m3-btn-primary">Save PIN</button>
+              <button id="btn-cancel-pin-box" type="button" class="px-4 py-2.5 text-xs m3-btn-tonal">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="settings-groups-container" class="space-y-4"></div>
+
+        <div class="m3-card p-4 space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--md-on-surface-variant);">Data & Backup</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-export-json" type="button" class="py-2.5 px-3 text-xs m3-btn-tonal">Export JSON</button>
+            <label class="py-2.5 px-3 text-xs text-center cursor-pointer m3-btn-tonal">
+              Import JSON / Bitwarden
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+          <div class="p-3 rounded-2xl space-y-2" style="background: var(--md-surface-container-low);">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">Bitwarden Vault Sync</span>
+              <span id="bitwarden-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">Ready</span>
+            </div>
+            <input id="bitwarden-email-input" type="email" placeholder="Bitwarden email (optional)" class="m3-input py-2 text-xs" />
+            <button id="btn-bitwarden-connect" type="button" class="w-full py-2.5 text-xs m3-btn-tonal">Connect / Import Bitwarden</button>
+          </div>
+          <button id="btn-clear-all" type="button" class="w-full py-2.5 rounded-full text-xs font-bold text-rose-600 transition active:scale-95" style="background: rgba(225, 29, 72, 0.1);">Wipe All Saved Accounts</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Quick Actions Sheet (Inspired by Material 3 bottom sheet) -->
+  <div id="sheet-quick-actions" class="m3-sheet-backdrop" role="dialog" aria-modal="true" aria-label="Quick Actions">
+    <div class="m3-sheet-card space-y-3">
+      <div class="w-10 h-1.5 rounded-full mx-auto opacity-30" style="background: var(--md-on-surface-variant);"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">Quick Actions</h3>
+          <p class="text-[11px]" style="color: var(--md-on-surface-variant);">End-to-end encrypted vault shortcuts</p>
+        </div>
+        <button id="btn-close-quick-actions" type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style="background: var(--md-surface-container-low);">✕</button>
+      </div>
+      <div class="space-y-2">
+        <button id="qa-open-google" type="button" class="w-full m3-settings-row text-left">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="m3-tile-badge" style="background: rgba(66,133,244,0.18); color: #4285F4;"><img src="https://www.google.com/s2/favicons?domain=google.com&sz=128" alt="" data-l="G" style="width:24px;height:24px"></span>
+            <div class="min-w-0">
+              <p class="text-sm font-bold truncate">Google Sign-In & Drive Sync</p>
+              <p class="text-[11px] truncate" style="color: var(--md-on-surface-variant);">Back up your encrypted vault</p>
+            </div>
+          </div>
+          <span class="text-sm font-bold" style="color: var(--md-on-surface-muted);">›</span>
+        </button>
+        <button id="qa-open-bitwarden" type="button" class="w-full m3-settings-row text-left">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="m3-tile-badge" style="background: rgba(23,93,220,0.18); color: #3b82f6;"><img src="https://www.google.com/s2/favicons?domain=bitwarden.com&sz=128" alt="" data-l="B" style="width:24px;height:24px"></span>
+            <div class="min-w-0">
+              <p class="text-sm font-bold truncate">Bitwarden Vault Import</p>
+              <p class="text-[11px] truncate" style="color: var(--md-on-surface-variant);">Merge Bitwarden JSON exports</p>
+            </div>
+          </div>
+          <span class="text-sm font-bold" style="color: var(--md-on-surface-muted);">›</span>
+        </button>
+        <button id="qa-generate-pw" type="button" class="w-full m3-settings-row text-left">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="m3-tile-badge" style="background: rgba(124,58,237,0.18); color: #a78bfa;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7a4 4 0 1 1 3 3l-9 9H4v-4zM5 4v4M3 6h4"/></svg></span>
+            <div class="min-w-0">
+              <p class="text-sm font-bold truncate">Generate Strong Password</p>
+              <p class="text-[11px] truncate" style="color: var(--md-on-surface-variant);">Cryptographic 10–28 char generator</p>
+            </div>
+          </div>
+          <span class="text-sm font-bold" style="color: var(--md-on-surface-muted);">›</span>
+        </button>
+        <button id="qa-open-settings" type="button" class="w-full m3-settings-row text-left">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="m3-tile-badge" style="background: rgba(15,118,110,0.18); color: #2dd4bf;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg></span>
+            <div class="min-w-0">
+              <p class="text-sm font-bold truncate">Appearance & Encryption Settings</p>
+              <p class="text-[11px] truncate" style="color: var(--md-on-surface-variant);">Themes, palettes, PIN & backups</p>
+            </div>
+          </div>
+          <span class="text-sm font-bold" style="color: var(--md-on-surface-muted);">›</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Material 3 Expressive Floating Pill Dock + Detached Squircle FAB -->
+  <nav class="m3-nav-shell" aria-label="Main Navigation">
+    <div class="m3-nav-bar">
+      <button type="button" class="m3-nav-item active" data-tab="home" aria-label="Home">
+        <div class="m3-nav-pill">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l8.5 7V20a1 1 0 0 1-1 1h-5.2v-5.8H9.7V21H4.5a1 1 0 0 1-1-1v-9.8L12 3.2z"/></svg>
+          <span class="m3-nav-label">Home</span>
+        </div>
+      </button>
+
+      <button type="button" class="m3-nav-item" data-tab="passwords" aria-label="Vault">
+        <div class="m3-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="3"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="m3-nav-label">Vault</span>
+        </div>
+      </button>
+
+      <button type="button" class="m3-nav-item" data-tab="generator-jump" aria-label="Generate">
+        <div class="m3-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 3l2.2 4.5L19 9.7l-4.5 2.2L12 16.5l-2.2-4.6L5 9.7l4.8-2.2L12 3z"/><path d="M19 16l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2z"/></svg>
+          <span class="m3-nav-label">Gen</span>
+        </div>
+      </button>
+
+      <button type="button" class="m3-nav-item" data-tab="settings" aria-label="Settings">
+        <div class="m3-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="m3-nav-label">Setup</span>
+        </div>
+      </button>
+    </div>
+
+    <button id="fab-add-account" type="button" class="m3-dock-fab" aria-label="Add Account">
+      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+    </button>
+  </nav>
+
+  <script>
+    (() => {
+      const APP_VERSION = '2.5.3';
+      const GITHUB_REPO = 'Hamzacreates/KeyStone';
+      const STORAGE_KEY = 'keystone_vault_v2_data';
+      const ENCRYPTED_STORAGE_KEY = 'keystone_vault_v2_enc';
+      const SESSION_UNLOCK_KEY = 'keystone_session_unlocked';
+      const ONBOARDING_SEEN_KEY = 'keystone_onboarding_v23_seen';
+      const GOOGLE_USER_KEY = 'keystone_google_user_v1';
+      const GOOGLE_OAUTH_CLIENT_ID = '843313430451-kp32gkja4r9k70q4ncq0t11fegd7cae1.apps.googleusercontent.com';
+      const GOOGLE_DRIVE_SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
+
+      const makeLetterIcon = (letter, bg, fg = '#FFFFFF') =>
+        `<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="${bg}"/><text x="12" y="16" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11.5" font-weight="800" fill="${fg}">${letter}</text></svg>`;
+
+      const makeBrandIcon = (slug, hex, fallbackLetter) =>
+        `<img src="https://cdn.simpleicons.org/${slug}/${hex.replace('#','')}" alt="${slug}" class="w-5 h-5 object-contain" loading="lazy" onerror="this.outerHTML='<span style=&quot;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:${hex};color:#fff;font-size:10px;font-weight:800;&quot;>${fallbackLetter}</span>'" />`;
+
+      const PLATFORMS = [
+        { id: 'google', name: 'Google', category: 'Email & Cloud', svg: '<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>' },
+        { id: 'github', name: 'GitHub', category: 'Work & Dev', svg: makeBrandIcon('github', '#18181b', 'GH') },
+        { id: 'instagram', name: 'Instagram', category: 'Social', svg: makeBrandIcon('instagram', '#E4405F', 'IG') },
+        { id: 'discord', name: 'Discord', category: 'Social', svg: makeBrandIcon('discord', '#5865F2', 'D') },
+        { id: 'spotify', name: 'Spotify', category: 'Media', svg: makeBrandIcon('spotify', '#1DB954', 'S') },
+        { id: 'steam', name: 'Steam', category: 'Gaming', svg: makeBrandIcon('steam', '#171a21', 'ST') },
+        { id: 'apple', name: 'Apple ID', category: 'Email & Cloud', svg: makeBrandIcon('apple', '#18181b', 'A') },
+        { id: 'bank', name: 'Banking', category: 'Finance', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8"/><path d="M3 20h18"/></svg>' },
+        { id: 'reddit', name: 'Reddit', category: 'Social', svg: makeBrandIcon('reddit', '#FF4500', 'r/') },
+        { id: 'outlook', name: 'Outlook', category: 'Email & Cloud', svg: makeBrandIcon('microsoftoutlook', '#0078D4', 'O') },
+        { id: 'microsoft', name: 'Microsoft', category: 'Work & Dev', svg: makeBrandIcon('microsoft', '#00A4EF', 'M') },
+        { id: 'xbox', name: 'Xbox', category: 'Gaming', svg: makeBrandIcon('xbox', '#107C10', 'X') },
+        { id: 'playstation', name: 'PlayStation', category: 'Gaming', svg: makeBrandIcon('playstation', '#003791', 'PS') },
+        { id: 'epic', name: 'Epic Games', category: 'Gaming', svg: makeBrandIcon('epicgames', '#313131', 'E') },
+        { id: 'nintendo', name: 'Nintendo', category: 'Gaming', svg: makeBrandIcon('nintendo', '#E60012', 'N') },
+        { id: 'roblox', name: 'Roblox', category: 'Gaming', svg: makeBrandIcon('roblox', '#18181b', 'R') },
+        { id: 'twitch', name: 'Twitch', category: 'Media', svg: makeBrandIcon('twitch', '#9146FF', 'T') },
+        { id: 'youtube', name: 'YouTube', category: 'Media', svg: makeBrandIcon('youtube', '#FF0000', 'YT') },
+        { id: 'netflix', name: 'Netflix', category: 'Media', svg: makeBrandIcon('netflix', '#E50914', 'N') },
+        { id: 'primevideo', name: 'Prime Video', category: 'Media', svg: makeBrandIcon('amazonprime', '#00A8E1', 'P') },
+        { id: 'disney', name: 'Disney+', category: 'Media', svg: makeLetterIcon('D+', '#113CCF') },
+        { id: 'soundcloud', name: 'SoundCloud', category: 'Media', svg: makeBrandIcon('soundcloud', '#FF5500', 'SC') },
+        { id: 'facebook', name: 'Facebook', category: 'Social', svg: makeBrandIcon('facebook', '#1877F2', 'f') },
+        { id: 'x', name: 'X / Twitter', category: 'Social', svg: makeBrandIcon('x', '#09090b', 'X') },
+        { id: 'tiktok', name: 'TikTok', category: 'Social', svg: makeBrandIcon('tiktok', '#000000', 'TT') },
+        { id: 'snapchat', name: 'Snapchat', category: 'Social', svg: makeBrandIcon('snapchat', '#FFFC00', 'S') },
+        { id: 'whatsapp', name: 'WhatsApp', category: 'Social', svg: makeBrandIcon('whatsapp', '#25D366', 'W') },
+        { id: 'telegram', name: 'Telegram', category: 'Social', svg: makeBrandIcon('telegram', '#26A5E4', 'TG') },
+        { id: 'linkedin', name: 'LinkedIn', category: 'Work & Dev', svg: makeBrandIcon('linkedin', '#0A66C2', 'in') },
+        { id: 'pinterest', name: 'Pinterest', category: 'Social', svg: makeBrandIcon('pinterest', '#BD081C', 'P') },
+        { id: 'threads', name: 'Threads', category: 'Social', svg: makeBrandIcon('threads', '#18181b', '@') },
+        { id: 'slack', name: 'Slack', category: 'Work & Dev', svg: makeBrandIcon('slack', '#4A154B', '#') },
+        { id: 'notion', name: 'Notion', category: 'Work & Dev', svg: makeBrandIcon('notion', '#18181b', 'N') },
+        { id: 'figma', name: 'Figma', category: 'Work & Dev', svg: makeBrandIcon('figma', '#F24E1E', 'F') },
+        { id: 'gitlab', name: 'GitLab', category: 'Work & Dev', svg: makeBrandIcon('gitlab', '#FC6D26', 'GL') },
+        { id: 'bitbucket', name: 'Bitbucket', category: 'Work & Dev', svg: makeBrandIcon('bitbucket', '#0052CC', 'B') },
+        { id: 'vercel', name: 'Vercel', category: 'Work & Dev', svg: makeBrandIcon('vercel', '#000000', 'V') },
+        { id: 'netlify', name: 'Netlify', category: 'Work & Dev', svg: makeBrandIcon('netlify', '#00C7B7', 'N') },
+        { id: 'cloudflare', name: 'Cloudflare', category: 'Work & Dev', svg: makeBrandIcon('cloudflare', '#F38020', 'CF') },
+        { id: 'aws', name: 'AWS', category: 'Work & Dev', svg: makeBrandIcon('amazonaws', '#232F3E', 'AW') },
+        { id: 'openai', name: 'OpenAI', category: 'Work & Dev', svg: makeBrandIcon('openai', '#10A37F', 'AI') },
+        { id: 'proton', name: 'Proton', category: 'Email & Cloud', svg: makeBrandIcon('proton', '#6D4AFF', 'P') },
+        { id: 'yahoo', name: 'Yahoo', category: 'Email & Cloud', svg: makeBrandIcon('yahoo', '#6001D2', 'Y!') },
+        { id: 'dropbox', name: 'Dropbox', category: 'Email & Cloud', svg: makeBrandIcon('dropbox', '#0061FF', 'DB') },
+        { id: 'onedrive', name: 'OneDrive', category: 'Email & Cloud', svg: makeBrandIcon('microsoftonedrive', '#0078D4', 'OD') },
+        { id: 'mega', name: 'MEGA', category: 'Email & Cloud', svg: makeBrandIcon('mega', '#D9272E', 'M') },
+        { id: 'amazon', name: 'Amazon', category: 'Shopping', svg: makeBrandIcon('amazon', '#FF9900', 'a') },
+        { id: 'ebay', name: 'eBay', category: 'Shopping', svg: makeBrandIcon('ebay', '#E53238', 'e') },
+        { id: 'aliexpress', name: 'AliExpress', category: 'Shopping', svg: makeBrandIcon('aliexpress', '#E62E04', 'AE') },
+        { id: 'shopify', name: 'Shopify', category: 'Shopping', svg: makeBrandIcon('shopify', '#96BF48', 'S') },
+        { id: 'paypal', name: 'PayPal', category: 'Finance', svg: makeBrandIcon('paypal', '#003087', 'PP') },
+        { id: 'stripe', name: 'Stripe', category: 'Finance', svg: makeBrandIcon('stripe', '#635BFF', 'S') },
+        { id: 'wise', name: 'Wise', category: 'Finance', svg: makeBrandIcon('wise', '#9FE870', 'W') },
+        { id: 'coinbase', name: 'Coinbase', category: 'Finance', svg: makeBrandIcon('coinbase', '#0052FF', 'C') },
+        { id: 'binance', name: 'Binance', category: 'Finance', svg: makeBrandIcon('binance', '#F3BA2F', 'B') }
+      ];
+
+      const DEFAULT_SETTINGS = {
+        vaultTitle: 'Keystone',
+        userName: '',
+        theme: 'dark',
+        accent: 'blue',
+        fontStyle: 'space',
+        shapeDensity: 'balanced',
+        pinShape: 'expressive',
+        pinSize: 'standard',
+        defaultBlurPasswords: true,
+        showQuickGrid: true,
+        showStrengthBadges: true,
+        show2faBadges: true,
+        showSubtitles: true,
+        pinToTop: true
+      };
+
+      const state = {
+        vault: { pinHash: null, pinLength: 4, pinHint: '', credentials: [], settings: { ...DEFAULT_SETTINGS } },
+        googleAuth: { signedIn: false, email: '', name: '', picture: '', accessToken: '', lastSyncedAt: null },
+        activeTab: 'home',
+        wizardStep: 1,
+        activeCategory: 'All',
+        searchQuery: '',
+        revealedIds: new Set(),
+        pinBuffer: '',
+        isLocked: false
+      };
+
+      function showToast(msg) {
+        const box = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast-pill';
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => el.remove(), 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      }
+
+      function getPlatformInfo(id) {
+        return PLATFORMS.find(p => p.id === id) || PLATFORMS[0];
+      }
+
+      function simplePinHash(pin) {
+        let h = 2166136261;
+        for (let i = 0; i < pin.length; i++) {
+          h ^= pin.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+
+      const TEXT_ENC = new TextEncoder();
+      const TEXT_DEC = new TextDecoder();
+      
+
+      function toBase64(bytes) {
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      function fromBase64(str) {
+        const bin = atob(str);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function applyParsedVault(parsed) {
+        if (!parsed || typeof parsed !== 'object') return;
+        state.vault.pinHash = parsed.pinHash || null;
+        state.vault.pinLength = parsed.pinLength || 4;
+        state.vault.pinHint = parsed.pinHint || '';
+        state.vault.credentials = Array.isArray(parsed.credentials) ? parsed.credentials : [];
+        state.vault.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+        state.vault.settings.theme = state.vault.settings.theme === 'dark' ? 'dark' : 'light';
+      }
+
+      function loadVault(){try{Object.assign(state.vault.settings,JSON.parse(localStorage.getItem('keystone_ui')||'{}'));const g=JSON.parse(localStorage.getItem(GOOGLE_USER_KEY)||'null');if(g?.email)state.googleAuth={...state.googleAuth,...g,signedIn:true};}catch(_){}}
+      function mergeCredentialsLists(localList, remoteList) {
+        const map = new Map();
+        for (const item of (Array.isArray(localList) ? localList : [])) if (item && item.id) map.set(item.id, { ...item });
+        for (const r of (Array.isArray(remoteList) ? remoteList : [])) {
+          if (!r || !r.id) continue;
+          const existing = map.get(r.id);
+          if (!existing || (r.updatedAt || 0) >= (existing.updatedAt || 0)) map.set(r.id, { ...existing, ...r });
+        }
+        return [...map.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      }
+
+      function applySettingsToDOM() {
+        const s = state.vault.settings;
+        const root = document.documentElement;
+        root.setAttribute('data-theme', s.theme || 'light');
+        root.setAttribute('data-accent', s.accent || 'blue');
+        root.setAttribute('data-font', s.fontStyle || 'space');
+        root.setAttribute('data-density', s.shapeDensity || 'balanced');
+        root.setAttribute('data-pin-shape', s.pinShape || 'expressive');
+        root.setAttribute('data-pin-size', s.pinSize || 'standard');
+
+        const titleEl = document.getElementById('header-vault-title');
+        if (titleEl) {
+          const customTitle = (s.vaultTitle || 'Keystone').trim() || 'Keystone';
+          titleEl.textContent = s.userName ? `${s.userName}'s ${customTitle}` : customTitle;
+        }
+        const isDark = s.theme === 'dark';
+        document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+        document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+        document.getElementById('meta-theme-color').setAttribute('content', isDark ? '#000000' : '#fafbff');
+        document.getElementById('btn-header-lock').classList.toggle('hidden', !state.vault.pinHash);
+        document.getElementById('home-quick-platforms-card').classList.toggle('hidden', !s.showQuickGrid);
+      }
+
+      function updateGoogleAuthUI() {
+        const g = state.googleAuth;
+        const headerLabel = document.getElementById('header-google-label');
+        const avatarBox = document.getElementById('google-avatar-box');
+        const nameEl = document.getElementById('google-account-name');
+        const statusEl = document.getElementById('google-account-status');
+        const mainBtn = document.getElementById('btn-google-signin');
+        const syncBtn = document.getElementById('btn-google-sync-now');
+        const badgeEl = document.getElementById('vault-mode-badge');
+        const settingsSub = document.getElementById('settings-google-sub');
+        const settingsBtn = document.getElementById('btn-settings-google-action');
+        const connectedActions = document.getElementById('settings-google-connected-actions');
+
+        if (g.signedIn && g.email) {
+          headerLabel.textContent = g.name ? g.name.split(' ')[0] : g.email.split('@')[0];
+          nameEl.textContent = g.name || g.email;
+          statusEl.textContent = g.lastSyncedAt ? `Synced ${new Date(g.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : g.email;
+          mainBtn.textContent = 'Sign out';
+          mainBtn.className = 'px-4 py-2 text-[11px] m3-btn-tonal';
+          syncBtn.classList.remove('hidden');
+          if (badgeEl) badgeEl.textContent = 'Encrypted + Synced';
+          if (settingsSub) settingsSub.textContent = `Signed in as ${g.email}`;
+          if (settingsBtn) settingsBtn.textContent = 'Sign out';
+          if (connectedActions) connectedActions.classList.remove('hidden');
+          if (g.picture) avatarBox.innerHTML = `<img src="${escapeHtml(g.picture)}" alt="" class="w-full h-full object-cover" />`;
+        } else {
+          headerLabel.textContent = 'Sign in';
+          nameEl.textContent = 'Google Drive Sync';
+          statusEl.textContent = 'Cross-device backup & merge';
+          mainBtn.textContent = 'Sign in';
+          mainBtn.className = 'px-4 py-2 text-[11px] m3-btn-primary';
+          syncBtn.classList.add('hidden');
+          if (badgeEl) badgeEl.textContent = 'End-to-End Encrypted';
+          if (settingsSub) settingsSub.textContent = 'Not connected • Local vault only';
+          if (settingsBtn) settingsBtn.textContent = 'Sign in';
+          if (connectedActions) connectedActions.classList.add('hidden');
+        }
+      }
+
+      async function fetchGoogleUserProfile(accessToken) {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!res.ok) throw new Error('Profile fetch failed');
+        return res.json();
+      }
+
+      function saveGoogle() { localStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(state.googleAuth)); }
+      function nativeToken(interactive) {
+        return new Promise(resolve => {
+          window.__ksToken = (token, error) => { window.__ksToken = null;
+            if (token) { state.googleAuth.accessToken = token; state.googleAuth.tokenExpiresAt = Date.now() + 3000000; if (state.googleAuth.signedIn) saveGoogle(); }
+            else if (interactive) showToast(error || 'Google sign-in cancelled');
+            resolve(token || ''); };
+          window.KeystoneAndroid.signIn(interactive);
+        });
+      }
+
+      function refreshGoogleTokenSilently() {
+        if (window.KeystoneAndroid?.signIn) return nativeToken(false);
+        return new Promise((resolve) => {
+          if (!state.googleAuth.email || !window.google || !google.accounts || !google.accounts.oauth2) {
+            resolve('');
+            return;
+          }
+          let settled = false;
+          const timer = setTimeout(() => { if (!settled) { settled = true; resolve(''); } }, 6000);
+          try {
+            const tokenClient = google.accounts.oauth2.initTokenClient({
+              client_id: GOOGLE_OAUTH_CLIENT_ID,
+              scope: GOOGLE_DRIVE_SCOPES,
+              hint: state.googleAuth.email,
+              callback: (tokenResponse) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                if (tokenResponse && tokenResponse.access_token && !tokenResponse.error) {
+                  state.googleAuth.accessToken = tokenResponse.access_token;
+                  state.googleAuth.tokenExpiresAt = Date.now() + ((Number(tokenResponse.expires_in) || 3500) * 1000);
+                  localStorage.setItem(GOOGLE_USER_KEY, JSON.stringify({
+                    email: state.googleAuth.email,
+                    name: state.googleAuth.name,
+                    picture: state.googleAuth.picture,
+                    accessToken: state.googleAuth.accessToken,
+                    tokenExpiresAt: state.googleAuth.tokenExpiresAt,
+                    lastSyncedAt: state.googleAuth.lastSyncedAt
+                  }));
+                  resolve(tokenResponse.access_token);
+                } else {
+                  resolve('');
+                }
+              }
+            });
+            tokenClient.requestAccessToken({ prompt: '', login_hint: state.googleAuth.email });
+          } catch (_) {
+            if (!settled) { settled = true; clearTimeout(timer); resolve(''); }
+          }
+        });
+      }
+
+      function launchGoogleOAuthFlow(autoSyncAfter = true, loginHint = '') {
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          showToast('Google Sign-In is still loading. Try again.');
+          return;
+        }
+        try {
+          const cfg = {
+            client_id: GOOGLE_OAUTH_CLIENT_ID,
+            scope: GOOGLE_DRIVE_SCOPES,
+            callback: async (tokenResponse) => {
+              if (tokenResponse.error || !tokenResponse.access_token) {
+                showToast('Google sign-in cancelled');
+                return;
+              }
+              try {
+                const profile = await fetchGoogleUserProfile(tokenResponse.access_token);
+                state.googleAuth = {
+                  signedIn: true,
+                  email: profile.email || loginHint || '',
+                  name: profile.name || profile.email || 'Google User',
+                  picture: profile.picture || '',
+                  accessToken: tokenResponse.access_token,
+                  tokenExpiresAt: Date.now() + ((Number(tokenResponse.expires_in) || 3500) * 1000),
+                  lastSyncedAt: Date.now()
+                };
+                localStorage.setItem(GOOGLE_USER_KEY, JSON.stringify({
+                  email: state.googleAuth.email,
+                  name: state.googleAuth.name,
+                  picture: state.googleAuth.picture,
+                  accessToken: state.googleAuth.accessToken,
+                  tokenExpiresAt: state.googleAuth.tokenExpiresAt,
+                  lastSyncedAt: state.googleAuth.lastSyncedAt
+                }));
+                updateGoogleAuthUI();
+                showToast(`Signed in as ${state.googleAuth.email}`);
+                if (autoSyncAfter) await syncAndMergeGoogleDrive(false);
+              } catch (_) {
+                showToast('Could not verify Google account');
+              }
+            }
+          };
+          if (loginHint) cfg.hint = loginHint;
+          const tokenClient = google.accounts.oauth2.initTokenClient(cfg);
+          const reqOpts = loginHint ? { prompt: 'consent', login_hint: loginHint } : { prompt: 'select_account' };
+          tokenClient.requestAccessToken(reqOpts);
+        } catch (_) {
+          showToast('Google Sign-In unavailable');
+        }
+      }
+
+      function initiateGoogleSignIn(autoSyncAfter = true, explicitHint = '') {
+        if (window.KeystoneAndroid?.signIn) {
+          if (navigator.onLine === false) return showToast('Connect to the internet to sign in');
+          nativeToken(true).then(async token => { if (!token) return;
+            try { const p = await fetchGoogleUserProfile(token);
+              Object.assign(state.googleAuth, { signedIn: true, email: p.email, name: p.name || p.email, picture: p.picture || '' });
+              saveGoogle(); updateGoogleAuthUI(); showToast(`Signed in as ${p.email}`); if (autoSyncAfter) syncAndMergeGoogleDrive(true);
+            } catch (_) { showToast('Could not verify Google account'); } });
+          return;
+        }
+        if (navigator.onLine === false) { showToast('Connect to the internet to sign in'); return; }
+        const knownHint = explicitHint || state.googleAuth.email || '';
+        if (!knownHint && window.KeystoneAndroid && typeof window.KeystoneAndroid.pickGoogleAccount === 'function') {
+          window.__onDeviceGoogleAccountPicked = (pickedEmail) => {
+            window.__onDeviceGoogleAccountPicked = null;
+            launchGoogleOAuthFlow(autoSyncAfter, pickedEmail || '');
+          };
+          window.KeystoneAndroid.pickGoogleAccount();
+          return;
+        }
+        launchGoogleOAuthFlow(autoSyncAfter, knownHint);
+      }
+
+      function signOutGoogle() {
+        window.KeystoneAndroid?.signOut?.(state.googleAuth.email || '');
+        const token = state.googleAuth.accessToken;
+        if (token && window.google && google.accounts && google.accounts.oauth2) {
+          try { google.accounts.oauth2.revoke(token, () => {}); } catch (_) {}
+        }
+        state.googleAuth = { signedIn: false, email: '', name: '', picture: '', accessToken: '', lastSyncedAt: null };
+        localStorage.removeItem(GOOGLE_USER_KEY);
+        updateGoogleAuthUI();
+        showToast('Signed out');
+      }
+
+      function evaluatePasswordStrength(pw) {
+        if (!pw) return { score: 0, label: 'Weak', color: '#dc2626' };
+        let score = 0;
+        if (pw.length >= 8) score += 25;
+        if (pw.length >= 12) score += 20;
+        if (/[A-Z]/.test(pw)) score += 15;
+        if (/[a-z]/.test(pw)) score += 15;
+        if (/[0-9]/.test(pw)) score += 12;
+        if (/[^A-Za-z0-9]/.test(pw)) score += 13;
+        score = Math.min(100, score);
+        if (/passw|qwerty|12345|letmein|admin/i.test(pw)) score = Math.min(score, 30);
+        if (score < 45) return { score, label: 'Weak', color: '#dc2626' };
+        if (score < 75) return { score, label: 'Good', color: '#d97706' };
+        return { score, label: 'Strong', color: '#059669' };
+      }
+
+      function updateStrengthUI(pw) {
+        const st = evaluatePasswordStrength(pw);
+        const bar = document.getElementById('strength-bar');
+        const lbl = document.getElementById('strength-label');
+        if (bar) { bar.style.width = `${Math.max(12, st.score)}%`; bar.style.background = st.color; }
+        if (lbl) { lbl.textContent = st.label; lbl.style.color = st.color; }
+      }
+
+      function generateStrongPassword() {
+        const len = Number(document.getElementById('gen-length-slider')?.value || 16);
+        const pool = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*-_=+';
+        const arr = new Uint32Array(len);
+        crypto.getRandomValues(arr);
+        return Array.from(arr, n => pool[n % pool.length]).join('');
+      }
+
+      function renderCredentialCard(item){
+        const s=state.vault.settings,plat=getPlatformInfo(item.platform),show=state.revealedIds.has(item.id)||!s.defaultBlurPasswords,st=evaluatePasswordStrength(item.password),id=item.id,open=(state.open||=new Set()).has(id);
+        const b=(act,label,cls='')=>`<button type="button" data-action="${act}" data-id="${id}" class="${cls}">${label}</button>`;
+        return `<details class="ks-item" data-item="${id}" ${open?'open':''}><summary><span class="ks-logo plat-icon-wrap">${plat.svg}</span><span class="ks-name"><b>${escapeHtml(item.title)}</b>${s.showSubtitles?`<small>${escapeHtml(item.username||plat.name)}</small>`:''}</span>${s.showStrengthBadges&&st.label!=='Strong'?`<i class="ks-dot" style="background:${st.color}" title="${st.label} password"></i>`:''}${b('copy-pw','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>','ks-copy')}</summary>
+          <div class="ks-body"><div class="ks-secret"><span class="mono-text">${show?escapeHtml(item.password):'••••••••••••'}</span>${b('reveal',show?'Hide':'Show')}</div>
+          ${item.twoFactor?`<div class="ks-secret"><span data-totp="${id}" class="mono-text">······</span>${b('totp','Copy code')}</div>`:''}${item.notes?`<p>${escapeHtml(item.notes)}</p>`:''}
+          <div class="ks-actions">${item.username?b('copy-user','Copy login'):''}${b('pin',item.pinned?'Unpin':'Pin')}${b('edit','Edit')}${b('delete','Delete','ks-del')}</div></div></details>`;
+      }
+
+      function renderHome() {
+        const creds = state.vault.credentials;
+        document.getElementById('stat-total-count').textContent = String(creds.length);
+        document.getElementById('stat-2fa-count').textContent = String(creds.filter(c => Boolean(c.twoFactor)).length);
+        document.getElementById('stat-pinned-count').textContent = String(creds.filter(c => Boolean(c.pinned)).length);
+        if (!creds.length) {
+          document.getElementById('health-ring').style.strokeDashoffset = '0';
+          document.getElementById('health-score-text').textContent = '–';
+          document.getElementById('home-health-summary').textContent = 'Your encrypted vault is ready. Tap + to add an account.';
+        } else {
+          const avg = Math.round(creds.reduce((acc, c) => acc + evaluatePasswordStrength(c.password).score, 0) / creds.length);
+          document.getElementById('health-ring').style.strokeDashoffset = String(251.2 - (251.2 * avg) / 100);
+          document.getElementById('health-score-text').textContent = `${avg}%`;
+          document.getElementById('home-health-summary').textContent = `${creds.length} saved account${creds.length === 1 ? '' : 's'} encrypted on this device.`;
+        }
+
+        document.getElementById('quick-platform-grid').innerHTML = PLATFORMS.map(p => `
+          <button type="button" data-quick-platform="${p.id}" class="p-3 rounded-[20px] flex flex-col items-center gap-1.5 transition active:scale-95" style="background: var(--md-surface-container-low);">
+            <span class="plat-icon-wrap">${p.svg}</span>
+            <span class="text-[10px] font-bold truncate w-full text-center">${escapeHtml(p.name)}</span>
+          </button>
+        `).join('');
+
+        const sorted = [...creds].sort((a, b) => {
+          if (state.vault.settings.pinToTop) {
+            if (a.pinned && !b.pinned) return -1;
+            if (!a.pinned && b.pinned) return 1;
+          }
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+        document.getElementById('home-recent-list').innerHTML = sorted.length
+          ? sorted.slice(0, 4).map(renderCredentialCard).join('')
+          : `<div class="m3-card p-7 text-center space-y-1"><p class="text-sm font-bold">No Accounts Yet</p><p class="text-xs" style="color: var(--md-on-surface-variant);">Tap the + button in the dock to save your first login.</p></div>`;
+      }
+
+      function renderPasswords() {
+        const cats = ['All', 'Pinned', ...new Set(PLATFORMS.map(p => p.category))];
+        document.getElementById('category-pills').innerHTML = cats.map(cat => {
+          const active = state.activeCategory === cat;
+          return `<button type="button" data-cat="${escapeHtml(cat)}" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition active:scale-95" style="background: ${active ? 'var(--md-primary-container)' : 'var(--md-surface-container-low)'}; color: ${active ? 'var(--md-on-primary-container)' : 'var(--md-on-surface-variant)'};">${escapeHtml(cat)}</button>`;
+        }).join('');
+        const q = state.searchQuery.trim().toLowerCase();
+        let list = state.vault.credentials.filter(item => {
+          const plat = getPlatformInfo(item.platform);
+          if (state.activeCategory === 'Pinned' && !item.pinned) return false;
+          if (state.activeCategory !== 'All' && state.activeCategory !== 'Pinned' && plat.category !== state.activeCategory) return false;
+          if (!q) return true;
+          return [item.title, item.username, plat.name, item.notes].some(v => String(v || '').toLowerCase().includes(q));
+        });
+        if (state.vault.settings.pinToTop) list.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (b.updatedAt || 0) - (a.updatedAt || 0));
+        document.getElementById('passwords-list').innerHTML = list.length
+          ? list.map(renderCredentialCard).join('')
+          : `<div class="m3-card p-8 text-center space-y-1"><p class="text-sm font-bold">No Matching Accounts</p><p class="text-xs" style="color: var(--md-on-surface-variant);">Try another search or tap + to add one.</p></div>`;
+      }
+
+      function renderSettings() {
+        const hasPin = Boolean(state.vault.pinHash);
+        document.getElementById('pin-status-text').textContent = hasPin ? `PIN Lock Active (${state.vault.pinLength || 4} digits)` : 'PIN Lock is Off';
+        document.getElementById('btn-disable-pin').classList.toggle('hidden', !hasPin);
+        updateGoogleAuthUI();
+        const s = state.vault.settings;
+        const groups = [
+          {
+            title: 'Appearance & Material You',
+            items: [
+              { key: 'userName', type: 'text', label: 'Your Name', desc: 'Shown in your vault greeting', badge: '👤', bg: 'rgba(59,130,246,0.16)', fg: '#3b82f6' },
+              { key: 'vaultTitle', type: 'text', label: 'Vault Name', desc: 'Title in the top bar', badge: '❖', bg: 'rgba(99,102,241,0.16)', fg: '#6366f1' },
+              { key: 'theme', type: 'select', label: 'Theme', desc: 'Crispy White or AMOLED Black', badge: '◐', bg: 'rgba(15,118,110,0.16)', fg: '#14b8a6', options: [['light', 'Crispy White'], ['dark', 'AMOLED Black']] },
+              { key: 'accent', type: 'select', label: 'Color Palette', desc: 'Material You accent color', badge: '🎨', bg: 'rgba(139,92,246,0.16)', fg: '#8b5cf6', options: [['blue', 'Pixel Blue'], ['indigo', 'Indigo'], ['emerald', 'Teal'], ['cyan', 'Cyan'], ['violet', 'Iris Violet'], ['rose', 'Rose'], ['amber', 'Amber'], ['slate', 'Monochrome']] },
+              { key: 'fontStyle', type: 'select', label: 'Typography', desc: 'App font family', badge: 'Aa', bg: 'rgba(14,116,144,0.16)', fg: '#06b6d4', options: [['space', 'Google Sans'], ['inter', 'Inter Clean'], ['mono', 'JetBrains Mono']] },
+              { key: 'shapeDensity', type: 'select', label: 'Corner Geometry', desc: 'Overall card roundness', badge: '▢', bg: 'rgba(180,83,9,0.16)', fg: '#f59e0b', options: [['sharp', 'Pixel Sharp'], ['balanced', 'Balanced M3'], ['pill', 'Soft Pill']] }
+            ]
+          },
+          {
+            title: 'Vault & Privacy',
+            items: [
+              { key: 'defaultBlurPasswords', type: 'toggle', label: 'Mask Passwords', desc: 'Hide passwords until revealed', badge: '🔒', bg: 'rgba(16,185,129,0.16)', fg: '#10b981' },
+              { key: 'showQuickGrid', type: 'toggle', label: 'Quick Add Shortcuts', desc: 'Show app tiles on Home', badge: '⊞', bg: 'rgba(59,130,246,0.16)', fg: '#3b82f6' },
+              { key: 'showStrengthBadges', type: 'toggle', label: 'Strength Badges', desc: 'Show password strength pills', badge: '⚡', bg: 'rgba(245,158,11,0.16)', fg: '#f59e0b' },
+              { key: 'show2faBadges', type: 'toggle', label: '2FA Badges', desc: 'Highlight accounts with 2FA', badge: '2FA', bg: 'rgba(139,92,246,0.16)', fg: '#8b5cf6' },
+              { key: 'pinToTop', type: 'toggle', label: 'Pin Favorites', desc: 'Keep starred items at the top', badge: '★', bg: 'rgba(225,29,72,0.16)', fg: '#f43f5e' }
+            ]
+          },
+          {
+            title: 'Keypad Shape',
+            items: [
+              { key: 'pinShape', type: 'select', label: 'Key Shape', desc: 'Shape of PIN lock keys', badge: '◎', bg: 'rgba(99,102,241,0.16)', fg: '#6366f1', options: [['expressive', 'Expressive'], ['circle', 'Circle'], ['squircle', 'Squircle']] },
+              { key: 'pinSize', type: 'select', label: 'Key Size', desc: 'Touch target size', badge: '⌗', bg: 'rgba(15,118,110,0.16)', fg: '#14b8a6', options: [['compact', 'Compact'], ['standard', 'Standard'], ['large', 'Large']] }
+            ]
+          }
+        ];
+        document.getElementById('settings-groups-container').innerHTML = groups.map(g => `
+          <div class="m3-card p-4 space-y-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider px-1" style="color: var(--md-on-surface-variant);">${g.title}</h3>
+            ${g.items.map(item => {
+              let ctrl = '';
+              if (item.type === 'toggle') ctrl = `<button type="button" data-setting-toggle="${item.key}" class="m3-switch ${s[item.key] ? 'on' : ''}" aria-label="${item.label}"></button>`;
+              else if (item.type === 'select') ctrl = `<select data-setting-select="${item.key}" class="px-3 py-2 rounded-full text-xs font-bold outline-none" style="background: var(--md-surface); color: var(--md-on-surface); border: 1px solid var(--md-outline);">${item.options.map(([v, l]) => `<option value="${v}" ${s[item.key] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+              else ctrl = `<input type="text" maxlength="20" value="${escapeHtml(s[item.key] || '')}" data-setting-text="${item.key}" class="w-28 px-3 py-1.5 rounded-full text-xs font-bold outline-none text-right" style="background: var(--md-surface); color: var(--md-on-surface); border: 1px solid var(--md-outline);" />`;
+              return `<div class="m3-settings-row"><div class="flex items-center gap-3 min-w-0"><span class="m3-tile-badge text-xs" style="background:${item.bg}; color:${item.fg};">${SICONS[item.key]||item.badge}</span><div class="min-w-0"><p class="text-sm font-bold truncate">${item.label}</p><p class="text-[11px] truncate" style="color: var(--md-on-surface-variant);">${item.desc}</p></div></div><div class="shrink-0 flex items-center gap-1.5">${ctrl}${item.type !== 'toggle' ? '<span class="text-xs opacity-50">›</span>' : ''}</div></div>`;
+            }).join('')}
+          </div>
+        `).join('');
+      }
+
+      function renderWizardPlatformChips() {
+        const selected = document.getElementById('cred-platform').value || 'google';
+        document.getElementById('wizard-platform-chips').innerHTML = PLATFORMS.map(p => {
+          const isSel = p.id === selected;
+          return `<button type="button" data-wiz-plat="${p.id}" class="p-3 rounded-[20px] flex flex-col items-center gap-1.5 transition active:scale-95" style="background: ${isSel ? 'var(--md-primary-container)' : 'var(--md-surface-container-low)'}; border: 2px solid ${isSel ? 'var(--md-primary)' : 'transparent'};"><span class="plat-icon-wrap">${p.svg}</span><span class="text-[10px] font-bold truncate w-full text-center">${escapeHtml(p.name)}</span></button>`;
+        }).join('');
+      }
+
+      function setWizardStep(step) {
+        state.wizardStep = step;
+        const headings = { 1: 'Choose App or Service', 2: 'Your Email or Login', 3: 'Create or Enter Password', 4: 'Optional 2FA & Save' };
+        document.getElementById('wizard-step-badge').textContent = `Step ${step} of 4`;
+        document.getElementById('form-heading').textContent = document.getElementById('cred-id').value ? `Edit • ${headings[step]}` : headings[step];
+        for (let i = 1; i <= 4; i++) {
+          document.getElementById(`wizard-step-${i}`).classList.toggle('hidden', i !== step);
+          document.getElementById(`wiz-prog-${i}`).style.background = i <= step ? 'var(--md-primary)' : 'var(--md-surface-container-high)';
+        }
+      }
+
+      function renderPinDots() {
+        const len = state.vault.pinLength || 4;
+        let html = '';
+        for (let i = 0; i < len; i++) {
+          const filled = i < state.pinBuffer.length;
+          html += `<div class="pixel-slot ${filled ? 'filled' : ''}"><span class="w-3.5 h-3.5 rounded-full" style="background:${filled ? 'var(--md-primary)' : 'transparent'}; border:2px solid ${filled ? 'var(--md-primary)' : 'var(--md-on-surface-muted)'};"></span></div>`;
+        }
+        document.getElementById('pin-unlock-dots').innerHTML = html;
+      }
+
+      function switchTab(tab) {
+        if (tab === 'generator-jump') {
+          resetCredentialForm(); switchTab('add'); setWizardStep(3);
+          const pw = generateStrongPassword();
+          document.getElementById('cred-password').value = pw;
+          updateStrengthUI(pw);
+          return;
+        }
+        state.activeTab = tab;
+        document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+        document.getElementById(`view-${tab}`).classList.remove('hidden');
+        const titles = { home: 'Home', passwords: 'Vault', add: document.getElementById('cred-id').value ? 'Edit Account' : 'Add Account', settings: 'Settings' };
+        document.getElementById('header-view-subtitle').textContent = titles[tab] || 'Keystone';
+        document.querySelectorAll('.m3-nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+        if (tab === 'home') renderHome();
+        if (tab === 'passwords') renderPasswords();
+        if (tab === 'add') renderWizardPlatformChips();
+        if (tab === 'settings') renderSettings();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      function resetCredentialForm() {
+        document.getElementById('credential-form').reset();
+        document.getElementById('cred-id').value = '';
+        document.getElementById('cred-platform').value = 'google';
+        document.getElementById('btn-cancel-edit').classList.add('hidden');
+        updateStrengthUI(''); setWizardStep(1); renderWizardPlatformChips();
+      }
+
+      function openEditCredential(id) {
+        const item = state.vault.credentials.find(c => c.id === id);
+        if (!item) return;
+        document.getElementById('cred-id').value = item.id;
+        document.getElementById('cred-platform').value = item.platform || 'google';
+        document.getElementById('cred-title').value = item.title || '';
+        document.getElementById('cred-username').value = item.username || '';
+        document.getElementById('cred-password').value = item.password || '';
+        document.getElementById('cred-2fa').value = item.twoFactor || '';
+        document.getElementById('cred-notes').value = item.notes || '';
+        document.getElementById('cred-pinned').checked = Boolean(item.pinned);
+        document.getElementById('btn-cancel-edit').classList.remove('hidden');
+        updateStrengthUI(item.password || ''); setWizardStep(1); switchTab('add');
+      }
+
+      function handleCardAction(e) {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id, action = btn.dataset.action;
+        const item = state.vault.credentials.find(c => c.id === id);
+        if (!item) return;
+        if (action === 'reveal') {
+          if (state.revealedIds.has(id)) state.revealedIds.delete(id); else state.revealedIds.add(id);
+          renderHome(); renderPasswords();
+        } else if (action === 'copy-pw') {
+          copy(item.password,'Password');
+        } else if (action === 'copy-user') {
+          copy(item.username,'Login');
+        } else if (action === 'pin') {
+          item.pinned = !item.pinned; item.updatedAt = Date.now();
+          saveVault(false); renderHome(); renderPasswords();
+        } else if (action === 'totp') {
+          totp(item.twoFactor).then(c=>copy(c,'Code'),()=>showToast('Invalid 2FA key'));
+        } else if (action === 'edit') {
+          openEditCredential(id);
+        } else if (action === 'delete') {
+          ask({title:'Delete this account?',text:escapeHtml(item.title),ok:'Delete',danger:true}).then(y=>{if(!y)return;(state.vault.deleted||={})[id]=Date.now();state.vault.credentials=state.vault.credentials.filter(c=>c.id!==id);saveVault(true);renderHome();renderPasswords();});
+        }
+      }
+
+      function setOnboardingStep(step) {
+        for (let i = 1; i <= 5; i++) {
+          document.getElementById(`ob-step-${i}`).classList.toggle('hidden', i !== step);
+          const dot = document.getElementById(`ob-dot-${i}`);
+          if (dot) {
+            dot.style.width = i === step ? '28px' : '8px';
+            dot.style.background = i <= step ? 'var(--md-primary)' : 'var(--md-surface-container-high)';
+          }
+        }
+      }
+
+      let latestReleaseInfo = null;
+
+      function compareVersions(a, b) {
+        const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+        const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+        const len = Math.max(pa.length, pb.length);
+        for (let i = 0; i < len; i++) {
+          const da = pa[i] || 0;
+          const db = pb[i] || 0;
+          if (da > db) return 1;
+          if (da < db) return -1;
+        }
+        return 0;
+      }
+
+      function setUpdateProgress(pct, stageText) {
+        const box = document.getElementById('update-loading-box');
+        const bar = document.getElementById('update-progress-bar');
+        const pctEl = document.getElementById('update-loading-percent');
+        const stageEl = document.getElementById('update-loading-stage');
+        if (box) box.classList.remove('hidden');
+        if (bar) bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        clearTimeout(state.updTimer); if (pct >= 100) state.updTimer = setTimeout(() => box && box.classList.add('hidden'), 900);
+        if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
+        if (stageEl && stageText) stageEl.textContent = stageText;
+      }
+
+      async function checkForGitHubUpdates(interactive = true) {
+        const msgEl = document.getElementById('update-check-message');
+        const badgeEl = document.getElementById('update-status-badge');
+        const bannerEl = document.getElementById('update-available-banner');
+        const bannerDetail = document.getElementById('update-banner-detail');
+        const installBtn = document.getElementById('btn-install-update');
+
+        if (navigator.onLine === false) {
+          if (msgEl) msgEl.textContent = 'Offline — connect to the internet to check GitHub releases.';
+          if (interactive) showToast('No internet connection');
+          return;
+        }
+
+        setUpdateProgress(22, 'Contacting GitHub Releases...');
+        try {
+          const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+            headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(10000)
+          });
+          setUpdateProgress(68, 'Comparing release versions...');
+          if (!res.ok) {
+            throw new Error(res.status === 404 ? 'No published release yet' : `HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          const tag = data.tag_name || APP_VERSION;
+          const apkAsset = Array.isArray(data.assets)
+            ? data.assets.find(a => /\.apk$/i.test(a.name || ''))
+            : null;
+          latestReleaseInfo = {
+            tag,
+            url: data.html_url || `https://github.com/${GITHUB_REPO}/releases`,
+            downloadUrl: (apkAsset && apkAsset.browser_download_url) || data.html_url || `https://github.com/${GITHUB_REPO}/releases`,
+            assetName: (apkAsset && apkAsset.name) || 'Release Page'
+          };
+          setUpdateProgress(100, 'Check complete');
+
+          if (compareVersions(tag, APP_VERSION) > 0) {
+            if (badgeEl) badgeEl.textContent = `${tag} Ready`;
+            if (bannerDetail) bannerDetail.textContent = `${tag} (${latestReleaseInfo.assetName}) is available on GitHub.`;
+            if (bannerEl) bannerEl.classList.remove('hidden');
+            if (installBtn) installBtn.classList.remove('hidden');
+            if (msgEl) msgEl.textContent = `Update available: ${tag} (current: v${APP_VERSION}).`;
+            if (interactive) showToast(`Update ${tag} available`);
+          } else {
+            if (badgeEl) badgeEl.textContent = `v${APP_VERSION} Latest`;
+            if (bannerEl) bannerEl.classList.add('hidden');
+            if (installBtn) installBtn.classList.add('hidden');
+            if (msgEl) msgEl.textContent = `You're up to date on v${APP_VERSION} (latest release: ${tag}).`;
+            if (interactive) showToast('Keystone is up to date');
+          }
+        } catch (err) {
+          setUpdateProgress(100, 'Check finished');
+          const fallbackUrl = `https://github.com/${GITHUB_REPO}/releases`;
+          latestReleaseInfo = { tag: `v${APP_VERSION}`, url: fallbackUrl, downloadUrl: fallbackUrl, assetName: 'Releases' };
+          if (msgEl) msgEl.textContent = `Could not fetch release API (${err.message}). Open GitHub Releases to check manually.`;
+          if (interactive) showToast('Update check fallback ready');
+        }
+      }
+
+      function installLatestRelease() {
+        const target = (latestReleaseInfo && latestReleaseInfo.downloadUrl) || `https://github.com/${GITHUB_REPO}/releases`;
+        setUpdateProgress(45, 'Opening release download...');
+        setTimeout(() => setUpdateProgress(100, 'Download started'), 250);
+        window.open(target, '_blank', 'noopener,noreferrer');
+        showToast('Opening GitHub release');
+      }
+
+      function bindEvents() {
+        document.getElementById('btn-oauth-cancel').addEventListener('click', () => {
+          const ov = document.getElementById('oauth-recovery-overlay');
+          ov.classList.add('hidden'); ov.classList.remove('flex');
+        });
+        document.getElementById('btn-ob-next-1').addEventListener('click', () => setOnboardingStep(2));
+        document.getElementById('btn-ob-back-2').addEventListener('click', () => setOnboardingStep(1));
+        document.getElementById('btn-ob-next-2').addEventListener('click', () => setOnboardingStep(3));
+        document.getElementById('btn-ob-back-3').addEventListener('click', () => setOnboardingStep(2));
+        document.getElementById('btn-ob-next-3').addEventListener('click', () => {
+          const nameVal = document.getElementById('ob-name-input').value.trim();
+          if (nameVal) { state.vault.settings.userName = nameVal; saveVault(false); applySettingsToDOM(); }
+          setOnboardingStep(4);
+        });
+        document.getElementById('btn-ob-skip-4').addEventListener('click', () => setOnboardingStep(5));
+        document.getElementById('btn-ob-next-4').addEventListener('click', () => {
+          const pin = document.getElementById('ob-pin-input').value.trim();
+          if (pin && !/^\d{6,8}$/.test(pin)) { showToast('Enter 6 to 8 digits or tap Skip'); return; }
+          if (pin) {
+            setPin(pin);
+            saveVault(false); applySettingsToDOM();
+          }
+          setOnboardingStep(5);
+        });
+        document.getElementById('btn-ob-google').addEventListener('click', () => initiateGoogleSignIn(true));
+        document.getElementById('btn-ob-finish').addEventListener('click', () => {
+          localStorage.setItem(ONBOARDING_SEEN_KEY, '1');
+          const ob = document.getElementById('screen-onboarding');
+          ob.classList.add('hidden'); ob.classList.remove('flex');
+          renderSettings(); showToast('Welcome to Keystone!');
+        });
+
+        document.querySelectorAll('.m3-nav-item').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+        document.getElementById('fab-add-account').addEventListener('click', () => { resetCredentialForm(); switchTab('add'); });
+
+        document.getElementById('btn-header-google').addEventListener('click', () => state.googleAuth.signedIn ? switchTab('settings') : initiateGoogleSignIn(true));
+        document.getElementById('btn-google-signin').addEventListener('click', () => state.googleAuth.signedIn ? signOutGoogle() : initiateGoogleSignIn(true));
+        document.getElementById('btn-google-sync-now').addEventListener('click', () => syncAndMergeGoogleDrive(true));
+        document.getElementById('btn-settings-google-action').addEventListener('click', () => state.googleAuth.signedIn ? signOutGoogle() : initiateGoogleSignIn(true));
+        document.getElementById('btn-cloud-backup-push').addEventListener('click', () => syncAndMergeGoogleDrive(true));
+        document.getElementById('btn-cloud-backup-pull').addEventListener('click', () => syncAndMergeGoogleDrive(true));
+
+        const qaSheet = document.getElementById('sheet-quick-actions');
+        document.getElementById('btn-header-quick-actions').addEventListener('click', () => qaSheet.classList.add('open'));
+        document.getElementById('btn-close-quick-actions').addEventListener('click', () => qaSheet.classList.remove('open'));
+        qaSheet.addEventListener('click', (e) => { if (e.target === qaSheet) qaSheet.classList.remove('open'); });
+        document.getElementById('qa-open-google').addEventListener('click', () => { qaSheet.classList.remove('open'); initiateGoogleSignIn(true); });
+        document.getElementById('qa-open-bitwarden').addEventListener('click', () => { qaSheet.classList.remove('open'); $('input-import-json').click(); });
+        document.getElementById('qa-generate-pw').addEventListener('click', () => { qaSheet.classList.remove('open'); switchTab('generator-jump'); });
+        document.getElementById('qa-open-settings').addEventListener('click', () => { qaSheet.classList.remove('open'); switchTab('settings'); });
+
+        document.getElementById('btn-header-theme').addEventListener('click', () => {
+          state.vault.settings.theme = state.vault.settings.theme === 'dark' ? 'light' : 'dark';
+          saveVault(false); applySettingsToDOM();
+          if (state.activeTab === 'settings') renderSettings();
+        });
+
+        document.getElementById('btn-header-lock').addEventListener('click', () => {
+          if (!state.vault.pinHash) return;
+          queue(persist).then(()=>location.reload());
+        });
+
+        document.getElementById('btn-home-add').addEventListener('click', () => { resetCredentialForm(); switchTab('add'); });
+        document.getElementById('btn-home-see-all').addEventListener('click', () => switchTab('passwords'));
+        document.getElementById('btn-home-export').addEventListener('click', () => document.getElementById('btn-export-json').click());
+
+        document.getElementById('quick-platform-grid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-quick-platform]');
+          if (!btn) return;
+          const plat = getPlatformInfo(btn.dataset.quickPlatform);
+          resetCredentialForm();
+          document.getElementById('cred-platform').value = plat.id;
+          document.getElementById('cred-title').value = plat.name;
+          renderWizardPlatformChips(); switchTab('add'); setWizardStep(2);
+        });
+
+        document.getElementById('home-recent-list').addEventListener('click', handleCardAction);
+        document.getElementById('passwords-list').addEventListener('click', handleCardAction);
+        document.getElementById('search-input').addEventListener('input', (e) => { state.searchQuery = e.target.value; renderPasswords(); });
+        document.getElementById('category-pills').addEventListener('click', (e) => {
+          const p = e.target.closest('[data-cat]');
+          if (p) { state.activeCategory = p.dataset.cat; renderPasswords(); }
+        });
+
+        document.getElementById('wizard-platform-chips').addEventListener('click', (e) => {
+          const chip = e.target.closest('[data-wiz-plat]');
+          if (!chip) return;
+          const plat = getPlatformInfo(chip.dataset.wizPlat);
+          document.getElementById('cred-platform').value = plat.id;
+          const titleInp = document.getElementById('cred-title');
+          if (!titleInp.value.trim() || PLATFORMS.some(p => p.name === titleInp.value.trim())) titleInp.value = plat.name;
+          renderWizardPlatformChips();
+        });
+
+        document.getElementById('btn-wiz-next-1').addEventListener('click', () => {
+          if (!document.getElementById('cred-title').value.trim()) document.getElementById('cred-title').value = getPlatformInfo(document.getElementById('cred-platform').value).name;
+          setWizardStep(2);
+        });
+        document.getElementById('btn-wiz-back-2').addEventListener('click', () => setWizardStep(1));
+        document.getElementById('btn-wiz-next-2').addEventListener('click', () => setWizardStep(3));
+        document.getElementById('btn-wiz-back-3').addEventListener('click', () => setWizardStep(2));
+        document.getElementById('btn-wiz-next-3').addEventListener('click', () => {
+          if (!document.getElementById('cred-password').value) { showToast('Enter or generate a password'); return; }
+          setWizardStep(4);
+        });
+        document.getElementById('btn-wiz-back-4').addEventListener('click', () => setWizardStep(3));
+        document.getElementById('cred-password').addEventListener('input', (e) => updateStrengthUI(e.target.value));
+        document.getElementById('btn-toggle-form-pw').addEventListener('click', () => {
+          const inp = document.getElementById('cred-password');
+          const hide = inp.type === 'text';
+          inp.type = hide ? 'password' : 'text';
+          document.getElementById('btn-toggle-form-pw').textContent = hide ? 'Show' : 'Hide';
+        });
+        document.getElementById('btn-generate-pw').addEventListener('click', () => {
+          const pw = generateStrongPassword();
+          document.getElementById('cred-password').value = pw;
+          document.getElementById('cred-password').type = 'text';
+          document.getElementById('btn-toggle-form-pw').textContent = 'Hide';
+          updateStrengthUI(pw);
+        });
+        document.getElementById('gen-length-slider').addEventListener('input', (e) => {
+          document.getElementById('gen-length-val').textContent = e.target.value;
+        });
+        document.getElementById('btn-cancel-edit').addEventListener('click', () => { resetCredentialForm(); switchTab('passwords'); });
+
+        document.getElementById('credential-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pwVal = document.getElementById('cred-password').value;
+          if (!pwVal) { setWizardStep(3); showToast('Please enter a password'); return; }
+          const idVal = document.getElementById('cred-id').value;
+          const plat = getPlatformInfo(document.getElementById('cred-platform').value);
+          const record = {
+            id: idVal || `cred_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            platform: plat.id,
+            title: document.getElementById('cred-title').value.trim() || plat.name,
+            username: document.getElementById('cred-username').value.trim(),
+            password: pwVal,
+            twoFactor: document.getElementById('cred-2fa').value.trim(),
+            notes: document.getElementById('cred-notes').value.trim(),
+            pinned: document.getElementById('cred-pinned').checked,
+            updatedAt: Date.now()
+          };
+          if (idVal) {
+            const idx = state.vault.credentials.findIndex(c => c.id === idVal);
+            if (idx !== -1) state.vault.credentials[idx] = record;
+          } else {
+            state.vault.credentials.unshift(record);
+          }
+          saveVault(true); resetCredentialForm(); switchTab('passwords');
+        });
+
+        document.getElementById('btn-setup-pin').addEventListener('click', () => document.getElementById('pin-setup-box').classList.remove('hidden'));
+        document.getElementById('btn-cancel-pin-box').addEventListener('click', () => document.getElementById('pin-setup-box').classList.add('hidden'));
+        document.getElementById('btn-save-new-pin').addEventListener('click', () => {
+          const pin = document.getElementById('new-pin-input').value.trim();
+          if (!/^\d{6,8}$/.test(pin)) { showToast('Enter 6 to 8 digits'); return; }
+          setPin(pin);
+          saveVault(true); applySettingsToDOM(); renderSettings();
+          document.getElementById('pin-setup-box').classList.add('hidden');
+        });
+        document.getElementById('btn-disable-pin').addEventListener('click', () => {
+          removePin();
+        });
+
+        $('pin-unlock-keypad').addEventListener('click',e=>{const b=e.target.closest('[data-pin-digit]'),len=state.vault.pinLength||4;if(!b||state.pinBuffer.length>=len)return;state.pinBuffer+=b.dataset.pinDigit;renderPinDots();
+          if(state.pinBuffer.length===len){const p=state.pinBuffer;unlock(p).finally(()=>{state.pinBuffer='';renderPinDots();});}});
+        document.getElementById('btn-pin-backspace').addEventListener('click', () => { state.pinBuffer = state.pinBuffer.slice(0, -1); renderPinDots(); });
+        document.getElementById('btn-pin-clear-all').addEventListener('click', () => { state.pinBuffer = ''; renderPinDots(); });
+        document.getElementById('btn-pin-shape-cycle').addEventListener('click', () => {
+          const order = ['expressive', 'circle', 'squircle'];
+          state.vault.settings.pinShape = order[(order.indexOf(state.vault.settings.pinShape || 'expressive') + 1) % order.length];
+          saveVault(false); applySettingsToDOM();
+        });
+        document.getElementById('btn-pin-forgot').addEventListener('click', () => showToast('A forgotten PIN cannot be recovered'));
+
+        document.getElementById('settings-groups-container').addEventListener('click', (e) => {
+          const tgl = e.target.closest('[data-setting-toggle]');
+          if (!tgl) return;
+          state.vault.settings[tgl.dataset.settingToggle] = !state.vault.settings[tgl.dataset.settingToggle];
+          saveVault(false); applySettingsToDOM(); renderSettings();
+        });
+        document.getElementById('settings-groups-container').addEventListener('change', (e) => {
+          const sel = e.target.closest('[data-setting-select]');
+          if (!sel) return;
+          state.vault.settings[sel.dataset.settingSelect] = sel.value;
+          saveVault(false); applySettingsToDOM(); renderSettings();
+        });
+        document.getElementById('settings-groups-container').addEventListener('input', (e) => {
+          const txt = e.target.closest('[data-setting-text]');
+          if (txt) { state.vault.settings[txt.dataset.settingText] = txt.value; saveVault(false); applySettingsToDOM(); }
+        });
+
+        $('btn-export-json').addEventListener('click',exportBackup);
+        $('input-import-json').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)importBackup(f);});
+        document.getElementById('btn-check-updates').addEventListener('click', () => checkForGitHubUpdates(true));
+        document.getElementById('btn-install-update').addEventListener('click', installLatestRelease);
+        document.getElementById('btn-banner-install-update').addEventListener('click', installLatestRelease);
+
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+          ask({title:'Wipe all accounts?',text:'This deletes every saved account, here and on synced devices.',ok:'Wipe',danger:true}).then(y=>{if(!y)return;const d=state.vault.deleted||={};state.vault.credentials.forEach(c=>d[c.id]=Date.now());state.vault.credentials=[];state.revealedIds.clear();saveVault(true);renderHome();renderPasswords();});
+        });
+      }
+
+      const V3='keystone_v3', FAIL='keystone_fail', UI='keystone_ui';
+      let vKey=null, meta={mode:'device'}, legacy=null, chain=Promise.resolve(), syncT, syncing=false;
+      const $=id=>document.getElementById(id), rand=n=>crypto.getRandomValues(new Uint8Array(n));
+      async function derive(secret,salt){const m=await crypto.subtle.importKey('raw',TEXT_ENC.encode(secret),'PBKDF2',false,['deriveKey']);
+        return crypto.subtle.deriveKey({name:'PBKDF2',salt:fromBase64(salt),iterations:600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+      async function seal(key,obj){const iv=rand(12);const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,TEXT_ENC.encode(JSON.stringify(obj)));return{iv:toBase64(iv),data:toBase64(new Uint8Array(c))};}
+      async function unseal(key,e){return JSON.parse(TEXT_DEC.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:fromBase64(e.iv)},key,fromBase64(e.data))));}
+      function deviceKey(){return new Promise((res,rej)=>{const o=indexedDB.open('keystone',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onerror=()=>rej(o.error);
+        o.onsuccess=async()=>{const db=o.result,fresh=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+          const t=db.transaction('k','readwrite'),s=t.objectStore('k'),g=s.get('d');let k;g.onsuccess=()=>{k=g.result||fresh;if(!g.result)s.put(k,'d');};t.oncomplete=()=>res(k);t.onerror=()=>rej(t.error);};});}
+      async function persist(){if(!vKey)return;const{pinHash,pinHint,...data}=state.vault;localStorage.setItem(V3,JSON.stringify({...meta,v:3,...await seal(vKey,data)}));
+        const s=data.settings;localStorage.setItem(UI,JSON.stringify({theme:s.theme,accent:s.accent,fontStyle:s.fontStyle,pinShape:s.pinShape,pinSize:s.pinSize}));}
+      function queue(job){chain=chain.then(job).catch(()=>showToast('Could not save. Export a backup now.'));return chain;}
+      function saveVault(notify=false){if(!vKey)return;queue(async()=>{await persist();if(notify)showToast('Saved');});scheduleAutoSync(1500);}
+      function scheduleAutoSync(ms=1500){clearTimeout(syncT);if(state.googleAuth.signedIn&&navigator.onLine!==false)syncT=setTimeout(()=>syncAndMergeGoogleDrive(false),ms);}
+      function setPin(pin){state.vault.pinHash=true;state.vault.pinLength=pin.length;return queue(async()=>{const salt=toBase64(rand(16)),k=await derive(pin,salt);vKey=k;meta={mode:'pin',len:pin.length,salt};await persist();
+        await unseal(k,JSON.parse(localStorage.getItem(V3)));dropLegacy();});}
+      function dropLegacy(){localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(ENCRYPTED_STORAGE_KEY);legacy=null;}
+      async function removePin(){const p=await ask({title:'Remove PIN lock',text:'Enter your current PIN. Anyone holding this phone will then be able to open the vault.',input:'password',ok:'Remove PIN',danger:true});if(!p)return;
+        try{await unseal(await derive(p,meta.salt),JSON.parse(localStorage.getItem(V3)));}catch(_){return showToast('Incorrect PIN');}
+        await queue(async()=>{vKey=await deviceKey();meta={mode:'device'};state.vault.pinHash=null;await persist();});applySettingsToDOM();renderSettings();}
+      function ask({title,text='',input,ok='Continue',danger}){return new Promise(done=>{const d=document.createElement('div');d.className='ks-dialog';
+        d.innerHTML=`<form role="dialog" aria-modal="true"><h3>${title}</h3><p>${text}</p>${input?`<input class="m3-input" type="${input}" required autocomplete="off">`:''}<div><button type="button">Cancel</button><button type="submit" class="${danger?'danger':''}">${ok}</button></div></form>`;
+        const end=v=>{d.remove();done(v);};d.querySelector('[type=button]').onclick=()=>end(null);d.querySelector('form').onsubmit=e=>{e.preventDefault();end(input?d.querySelector('input').value:true);};
+        document.body.appendChild(d);(d.querySelector('input')||d.querySelector('[type=button]')).focus();});}
+      function clean(c){const s=v=>String(v??'');return{id:/^[\w-]{1,80}$/.test(c.id)?c.id:`cred_${toBase64(rand(9)).replace(/\W/g,'x')}`,platform:s(c.platform),title:s(c.title),username:s(c.username),password:s(c.password),twoFactor:s(c.twoFactor),notes:s(c.notes),pinned:!!c.pinned,updatedAt:Number(c.updatedAt)||0};}
+      function merge(data){const del={...state.vault.deleted};for(const[k,t]of Object.entries(data.deleted||{}))del[k]=Math.max(t,del[k]||0);
+        state.vault.deleted=del;state.vault.credentials=mergeCredentialsLists(state.vault.credentials,(data.credentials||[]).map(clean)).filter(c=>!(del[c.id]>=c.updatedAt));}
+      async function syncAndMergeGoogleDrive(manual=true,retried=false){
+        if(!vKey||syncing)return;if(!state.googleAuth.signedIn){if(manual)initiateGoogleSignIn(true);return;}
+        if(navigator.onLine===false){if(manual)showToast('Connect to the internet to sync');return;}
+        let pass=state.vault.syncPass;
+        if(!pass){if(!manual)return;pass=await ask({title:'Sync passphrase',text:'Your Drive backup is encrypted with this. Use at least 10 characters, and the same one on every device. It cannot be recovered.',input:'password'});
+          if(!pass)return;if(pass.length<10)return showToast('Use at least 10 characters');}
+        syncing=true;let again=false;
+        try{
+          const token=(state.googleAuth.accessToken&&Date.now()<state.googleAuth.tokenExpiresAt)?state.googleAuth.accessToken:await refreshGoogleTokenSilently();
+          if(!token){if(manual)initiateGoogleSignIn(true,state.googleAuth.email);return;}
+          const H={Authorization:`Bearer ${token}`},api='https://www.googleapis.com/';
+          const list=await fetch(api+"drive/v3/files?spaces=appDataFolder&q=name='keystone_vault_backup.json'&fields=files(id)",{headers:H});
+          if(list.status===401&&!retried){state.googleAuth.accessToken='';again=true;return;}
+          if(!list.ok)throw 0;const file=(await list.json()).files?.[0];
+          if(file){const dl=await fetch(api+`drive/v3/files/${file.id}?alt=media`,{headers:H});if(!dl.ok)throw 0;const r=await dl.json();
+            if(r.enc){let data;try{data=await unseal(await derive(pass,r.enc.salt),r.enc);}catch(_){state.vault.syncPass='';showToast('Wrong sync passphrase. Tap Sync to retry.');return;}merge(data);}
+            else if(Array.isArray(r.vault?.credentials))merge(r.vault);else throw 0;}
+          state.vault.syncPass=pass;const salt=toBase64(rand(16));
+          const enc={salt,...await seal(await derive(pass,salt),{credentials:state.vault.credentials,deleted:state.vault.deleted||{}})};
+          const b='ks'+Date.now(),m={name:'keystone_vault_backup.json',...(file?{}:{parents:['appDataFolder']})};
+          const up=await fetch(api+`upload/drive/v3/files${file?'/'+file.id:''}?uploadType=multipart`,{method:file?'PATCH':'POST',headers:{...H,'Content-Type':'multipart/related; boundary='+b},
+            body:`--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(m)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({v:3,enc})}\r\n--${b}--`});
+          if(!up.ok)throw 0;state.googleAuth.lastSyncedAt=Date.now();await queue(persist);updateGoogleAuthUI();renderHome();renderPasswords();if(manual)showToast('Synced');
+        }catch(_){if(manual)showToast('Sync failed. Your Drive backup was not changed.');}
+        finally{syncing=false;if(again)syncAndMergeGoogleDrive(manual,true);}
+      }
+      async function exportBackup(){const p=await ask({title:'Encrypt this backup',text:'Choose a backup passphrase of at least 10 characters. You need it to import the file.',input:'password',ok:'Export'});if(!p)return;if(p.length<10)return showToast('Use at least 10 characters');
+        const salt=toBase64(rand(16)),body={keystoneBackup:3,salt,...await seal(await derive(p,salt),{credentials:state.vault.credentials})};
+        const name=`keystone-backup-${new Date().toISOString().slice(0,10)}.json`;if(window.KeystoneAndroid?.saveBackup)return window.KeystoneAndroid.saveBackup(name,JSON.stringify(body));
+        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(body)],{type:'application/json'}));a.download=`keystone-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);showToast('Encrypted backup created');}
+      async function importBackup(file){try{let d=JSON.parse(await file.text());
+          if(d.keystoneBackup){const p=await ask({title:'Backup passphrase',input:'password',ok:'Import'});if(!p)return;d=await unseal(await derive(p,d.salt),d);}
+          const list=Array.isArray(d.credentials)?d.credentials:(d.items||[]).filter(i=>i?.login).map(i=>({id:i.id,platform:PLATFORMS.find(p=>String(i.name).toLowerCase().includes(p.id))?.id||'google',title:i.name,username:i.login.username,password:i.login.password,twoFactor:i.login.totp,notes:i.notes,pinned:i.favorite}));
+          if(!list.length)return showToast('No accounts found in that file');
+          const items=list.map(clean);items.forEach(c=>{c.updatedAt=c.updatedAt||Date.now();if(state.vault.deleted?.[c.id])c.updatedAt=Date.now();});
+          merge({credentials:items});saveVault(true);renderHome();renderPasswords();showToast(`Imported ${items.length}`);
+        }catch(_){showToast('Could not read that backup. Check the passphrase.');}}
+      async function totp(raw){let s=raw,digits=6,period=30;if(raw.startsWith('otpauth:')){const q=new URL(raw).searchParams;s=q.get('secret')||'';digits=+q.get('digits')||6;period=+q.get('period')||30;}
+        let bits='';for(const ch of s.toUpperCase().replace(/[\s=-]/g,'')){const i='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(ch);if(i<0)throw 0;bits+=i.toString(2).padStart(5,'0');}
+        const key=new Uint8Array((bits.match(/.{8}/g)||[]).map(x=>parseInt(x,2))),msg=new ArrayBuffer(8);new DataView(msg).setUint32(4,Math.floor(Date.now()/1000/period));
+        const h=new Uint8Array(await crypto.subtle.sign('HMAC',await crypto.subtle.importKey('raw',key,{name:'HMAC',hash:'SHA-1'},false,['sign']),msg)),o=h[19]&15;
+        return String((new DataView(h.buffer).getUint32(o)&0x7fffffff)%10**digits).padStart(digits,'0');}
+      function tick(){document.querySelectorAll('[data-totp]').forEach(async el=>{const c=state.vault.credentials.find(x=>x.id===el.dataset.totp);if(!c)return;try{el.textContent=await totp(c.twoFactor);}catch(_){el.textContent='Invalid key';}});}
+      function copy(text,label){if(!navigator.clipboard)return showToast('Copy is not available here');navigator.clipboard.writeText(text).then(()=>{showToast(label+' copied');setTimeout(()=>navigator.clipboard.writeText('').catch(()=>{}),30000);},()=>showToast('Copy failed'));}
+      function showLock(){state.isLocked=true;renderPinDots();$('screen-pin-unlock').classList.remove('hidden');$('screen-pin-unlock').classList.add('flex');}
+      function refresh(){applySettingsToDOM();updateGoogleAuthUI();renderHome();renderPasswords();renderSettings();renderWizardPlatformChips();}
+      async function unlock(pin){const f=JSON.parse(localStorage.getItem(FAIL)||'{"n":0,"until":0}'),err=$('pin-unlock-error');
+        if(Date.now()<f.until){err.textContent=`Try again in ${Math.ceil((f.until-Date.now())/1000)} s`;return;}
+        err.textContent='Unlocking…';
+        try{if(legacy){if(simplePinHash(pin)!==legacy.pinHash)throw 0;applyParsedVault(legacy);state.vault.credentials=state.vault.credentials.map(clean);await setPin(pin);}
+          else{const env=JSON.parse(localStorage.getItem(V3)),k=await derive(pin,meta.salt),d=await unseal(k,env);vKey=k;applyParsedVault(d);state.vault.deleted=d.deleted;state.vault.syncPass=d.syncPass;state.vault.pinHash=true;state.vault.pinLength=meta.len;}
+          localStorage.removeItem(FAIL);state.isLocked=false;err.textContent='';$('screen-pin-unlock').classList.add('hidden');$('screen-pin-unlock').classList.remove('flex');refresh();scheduleAutoSync(800);
+        }catch(_){f.n++;if(f.n>=5)f.until=Date.now()+Math.min(3600,30*2**(f.n-5))*1000;localStorage.setItem(FAIL,JSON.stringify(f));err.textContent='Incorrect PIN';const d=$('pin-unlock-dots');d.classList.add('pin-shake');setTimeout(()=>d.classList.remove('pin-shake'),320);}}
+      async function boot(){
+        loadVault();bindEvents();let locked=false;
+        try{const env=JSON.parse(localStorage.getItem(V3)||'null'),old=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+          if(env){meta={mode:env.mode,len:env.len,salt:env.salt};if(env.mode==='pin'){locked=true;state.vault.pinHash=true;state.vault.pinLength=env.len;}
+            else{const k=await deviceKey(),d=await unseal(k,env);vKey=k;applyParsedVault(d);state.vault.deleted=d.deleted;state.vault.syncPass=d.syncPass;}}
+          else if(old?.pinHash){legacy=old;locked=true;state.vault.pinHash=true;state.vault.pinLength=old.pinLength||4;Object.assign(state.vault.settings,old.settings);}
+          else{if(old){applyParsedVault(old);state.vault.credentials=state.vault.credentials.map(clean);}
+            vKey=await deviceKey();await persist();await unseal(vKey,JSON.parse(localStorage.getItem(V3)));dropLegacy();}
+        }catch(_){ask({title:'Vault could not be opened',text:'Nothing has been overwritten. Close the app and try again, and keep your backup file.'});return;}
+        refresh();setInterval(tick,1000);let away=0;
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(meta.mode==='pin'&&vKey&&away&&Date.now()-away>60000)location.reload();});
+        if(locked)showLock();else{scheduleAutoSync();if(localStorage.getItem(ONBOARDING_SEEN_KEY)!=='1'){const o=$('screen-onboarding');o.classList.remove('hidden');o.classList.add('flex');setOnboardingStep(1);}}
+      }
+      const SICONS={"userName": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6\"/></svg>", "vaultTitle": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8V5h16v3M12 5v14M9 19h6\"/></svg>", "theme": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z\"/></svg>", "accent": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3a9 9 0 1 0 0 18c2 0 1-3 2-4s7 1 7-5-4-9-9-9zM7 11h.01M10 7h.01M15 7h.01\"/></svg>", "fontStyle": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 19l5-14 5 14M5 14h6M21 12v7M21 15a3 3 0 1 0 0 1\"/></svg>", "shapeDensity": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20V10a6 6 0 0 1 6-6h10v16z\"/></svg>", "defaultBlurPasswords": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3l18 18M10 6c7-1 11 6 11 6l-3 4M14 18c-7 1-11-6-11-6l3-4\"/></svg>", "showQuickGrid": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z\"/></svg>", "showStrengthBadges": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 2L4 14h6l-1 8 9-12h-6z\"/></svg>", "show2faBadges": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4\"/></svg>", "pinToTop": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z\"/></svg>", "pinShape": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l9 9-9 9-9-9z\"/></svg>", "pinSize": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6\"/></svg>"};
+      const DOMAINS={"github": "github.com", "instagram": "instagram.com", "discord": "discord.com", "spotify": "spotify.com", "steam": "steampowered.com", "apple": "apple.com", "reddit": "reddit.com", "outlook": "outlook.com", "microsoft": "microsoft.com", "xbox": "xbox.com", "playstation": "playstation.com", "epic": "epicgames.com", "nintendo": "nintendo.com", "roblox": "roblox.com", "twitch": "twitch.tv", "youtube": "youtube.com", "netflix": "netflix.com", "primevideo": "primevideo.com", "disney": "disneyplus.com", "soundcloud": "soundcloud.com", "facebook": "facebook.com", "x": "x.com", "tiktok": "tiktok.com", "snapchat": "snapchat.com", "whatsapp": "whatsapp.com", "telegram": "telegram.org", "linkedin": "linkedin.com", "pinterest": "pinterest.com", "threads": "threads.net", "slack": "slack.com", "notion": "notion.so", "figma": "figma.com", "gitlab": "gitlab.com", "bitbucket": "bitbucket.org", "vercel": "vercel.com", "netlify": "netlify.com", "cloudflare": "cloudflare.com", "aws": "aws.amazon.com", "openai": "openai.com", "proton": "proton.me", "yahoo": "yahoo.com", "dropbox": "dropbox.com", "onedrive": "onedrive.live.com", "mega": "mega.io", "amazon": "amazon.com", "ebay": "ebay.com", "aliexpress": "aliexpress.com", "shopify": "shopify.com", "paypal": "paypal.com", "stripe": "stripe.com", "wise": "wise.com", "coinbase": "coinbase.com", "binance": "binance.com"};
+      PLATFORMS.forEach(p=>{const d=DOMAINS[p.id];if(d)p.svg=`<img src="https://www.google.com/s2/favicons?domain=${d}&sz=128" alt="" data-l="${p.name[0]}">`;});
+      document.addEventListener('error',e=>{const i=e.target;if(i.tagName==='IMG'&&i.dataset.l)i.replaceWith(Object.assign(document.createElement('b'),{textContent:i.dataset.l}));},true);
+      document.addEventListener('toggle',e=>{const id=e.target.dataset?.item;if(id)(state.open||=new Set())[e.target.open?'add':'delete'](id);},true);
+      document.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector('.m3-nav-shell');let last=0;
+        const mini=v=>nav.classList.toggle('mini',v);
+        addEventListener('scroll',()=>{const y=Math.max(0,scrollY),d=y-last;if(y<10)mini(false);else if(Math.abs(d)<(d>0?24:14))return;else mini(d>0);last=y;},{passive:true});
+        nav.addEventListener('click',e=>{if(nav.classList.contains('mini')&&!e.target.closest('#fab-add-account')){e.stopPropagation();e.preventDefault();mini(false);}},true);});
+      document.addEventListener('click',e=>{const b=e.target.closest('[data-ob-theme]');if(!b)return;state.vault.settings.theme=b.dataset.obTheme;applySettingsToDOM();saveVault(false);
+        document.querySelectorAll('[data-ob-theme]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+      if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+      document.addEventListener('DOMContentLoaded',boot);
+    })();
+  </script>
+</body>
+</html>
