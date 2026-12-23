@@ -50,8 +50,5 @@ Currently in active development:
 
 Open an issue at https://github.com/Hamzacreates/KeyStone/issues before submitting major changes, then send a pull request.
 
-## License
-
-Check the repository root at https://github.com/Hamzacreates/KeyStone for your `LICENSE` file once committed.
 
 <p align="center"> Made with ❤️ by <strong>Hamzacreates</strong> • Version <strong>2.3.1</strong> </p>
