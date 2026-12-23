@@ -1,5 +1,5 @@
 # KeyStone
-🔐 Keystone v2.3.1 — Private, Material 3 Expressive Password Vault
+🔐 Keystone v2.5.3 — Private, Material 3 Expressive Password Vault
 
 
 
